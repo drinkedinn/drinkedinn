@@ -37,7 +37,7 @@ function GroupHero({ group, onToggleJoin, joining, isOwner }) {
   return (
     <View style={styles.hero}>
       <View style={[styles.cover, { backgroundColor: t.accentSoft, borderColor: t.accentBorder }]}>
-        <Text style={{ fontSize: 60 }}>{group?.drink_type || '🥃'}</Text>
+        <Text style={{ fontSize: 60 }}>{group?.drink_type || '✨'}</Text>
       </View>
 
       <Text style={[type.h1, { color: t.text, marginTop: 16 }]} numberOfLines={2}>
@@ -304,7 +304,7 @@ export default function GroupDetailScreen({ navigation, route }) {
         {isMember ? (
           <GroupComposer
             groupId={group.id}
-            groupDrink={group.drink_type || '🥃'}
+            groupDrink={group.drink_type || '✨'}
             onPosted={onPosted}
           />
         ) : (

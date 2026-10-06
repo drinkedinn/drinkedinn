@@ -193,7 +193,17 @@ export default function ProfileScreen({ navigation, route }) {
               <View style={{ flex: 1 }}>
                 <Button label="Edit profile" icon="create-outline" variant="secondary" full onPress={() => navigation.navigate('EditProfile')} />
               </View>
-              <Button label="Taste" icon="library-outline" variant="subtle" onPress={() => navigation.navigate('Taste')} />
+              {/* The Taste hub is gone — its three tabs (collection, bucket list,
+                  ratings) are all Places now. Leaving this would be a dead tap: the
+                  route is no longer registered. navigateByName, not navigate, because
+                  Places is a TAB and an action from a stack screen has to bubble up
+                  rather than resolve against the current navigator. */}
+              <Button
+                label="Places"
+                icon="location-outline"
+                variant="subtle"
+                onPress={() => navigateByName(navigation, 'Places')}
+              />
             </>
           ) : (
             <>

@@ -123,7 +123,7 @@ export default function EditProfileScreen({ navigation }) {
           </View>
 
           <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" maxLength={60} autoCapitalize="words" />
-          <Field label="Headline" value={title} onChangeText={setTitle} placeholder="CFO by day, sommelier by night" maxLength={80} />
+          <Field label="Headline" value={title} onChangeText={setTitle} placeholder="CFO by day, rooftop finder by night" maxLength={80} />
           <Field label="Bio" value={bio} onChangeText={setBio} placeholder="What are you drinking these days?" multiline maxLength={MAX_BIO} counter />
 
           <View style={[styles.readonly, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>

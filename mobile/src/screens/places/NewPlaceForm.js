@@ -160,7 +160,7 @@ export default function NewPlaceForm({
         label="Category"
         value={category}
         onChangeText={setCategory}
-        placeholder="Wine bar, café, rooftop…"
+        placeholder="Café, rooftop, gallery…"
         maxLength={LIMITS.category}
         autoCapitalize="sentences"
       />

@@ -53,12 +53,6 @@ export function plural(n, one, many) {
   return `${v} ${v === 1 ? one : many || `${one}s`}`;
 }
 
-// Scores are stored 0–10 in half steps (server/routes/ratings.js, ScoreControl).
-export function scoreText(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
 
 /* ── countries ───────────────────────────────────────────────────────────── */
 

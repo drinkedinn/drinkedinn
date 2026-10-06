@@ -317,7 +317,7 @@ export default function StoryViewerScreen({ navigation, route }) {
   if (!currentGroup || !currentStory) return null;
 
   const image = mediaUrl(currentStory.image_url || currentStory.image || null);
-  const drink = currentStory.drink || '🍹';
+  const drink = currentStory.drink || '✨';
   const caption = currentStory.caption || null;
 
   // Deterministic gradient per story id so it stays put across advances.

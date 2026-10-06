@@ -30,9 +30,7 @@ import ConversationsScreen from '../screens/messages/ConversationsScreen';
 import ThreadScreen from '../screens/messages/ThreadScreen';
 import StoryViewerScreen from '../screens/stories/StoryViewerScreen';
 import CreateStoryScreen from '../screens/stories/CreateStoryScreen';
-import TasteScreen from '../screens/taste/TasteScreen';
 import AddRatingScreen from '../screens/taste/AddRatingScreen';
-import AddBottleScreen from '../screens/taste/AddBottleScreen';
 import GroupsScreen from '../screens/groups/GroupsScreen';
 import GroupDetailScreen from '../screens/groups/GroupDetailScreen';
 import CreateGroupScreen from '../screens/groups/CreateGroupScreen';
@@ -141,7 +139,6 @@ export default function RootNavigator() {
           <Stack.Screen name="Conversations" component={ConversationsScreen} />
           <Stack.Screen name="Thread" component={ThreadScreen} />
           <Stack.Screen name="StoryViewer" component={StoryViewerScreen} options={{ animation: 'fade', contentStyle: { backgroundColor: '#000' } }} />
-          <Stack.Screen name="Taste" component={TasteScreen} />
           <Stack.Screen name="Groups" component={GroupsScreen} />
           <Stack.Screen name="GroupDetail" component={GroupDetailScreen} />
           <Stack.Screen name="Events" component={EventsScreen} />
@@ -170,7 +167,6 @@ export default function RootNavigator() {
           {/* Feature modules — modals */}
           <Stack.Screen name="CreateStory" component={CreateStoryScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="AddRating" component={AddRatingScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="AddBottle" component={AddBottleScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="CreateGroup" component={CreateGroupScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="CreateEvent" component={CreateEventScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="AddPlace" component={AddPlaceScreen} options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />

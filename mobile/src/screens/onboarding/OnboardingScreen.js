@@ -338,7 +338,7 @@ function StepTaste({ selected, onToggle, onNext }) {
 
         <Text style={[type.caption, { color: t.textMuted, marginTop: 22, marginHorizontal: 20, lineHeight: 18 }]}>
           Zero-proof shows up first because we treat it as its own scene, not a
-          fallback. Curious about wine? Coffee? Sake? Pick as many as feel right.
+          fallback. Rooftops? Live music? Markets? Pick as many as feel right.
         </Text>
       </ScrollView>
 

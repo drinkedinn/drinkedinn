@@ -65,7 +65,7 @@ export default function CreateGroupScreen({ navigation }) {
   const nameRef = useRef(null);
 
   const dirty = useMemo(
-    () => name.trim() || description.trim() || drink !== '🥃',
+    () => name.trim() || description.trim() || drink !== '✨',
     [name, description, drink]
   );
 
@@ -169,7 +169,7 @@ export default function CreateGroupScreen({ navigation }) {
                 ref={nameRef}
                 value={name}
                 onChangeText={setName}
-                placeholder="Whisky Wednesdays"
+                placeholder="Rooftop Wednesdays"
                 placeholderTextColor={t.textMuted}
                 style={[type.body, { color: t.text, flex: 1, paddingVertical: Platform.OS === 'ios' ? 12 : 8 }]}
                 maxLength={NAME_MAX + 20}

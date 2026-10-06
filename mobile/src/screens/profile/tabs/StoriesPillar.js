@@ -65,7 +65,7 @@ function LiveTile({ story, onPress, onOptions }) {
         >
           <View style={[styles.ringInner, { backgroundColor: t.bg }]}>
             <LinearGradient colors={colors} style={styles.liveFace}>
-              <Text style={{ fontSize: 24 }}>{story?.drink || '🍹'}</Text>
+              <Text style={{ fontSize: 24 }}>{story?.drink || '✨'}</Text>
             </LinearGradient>
           </View>
         </LinearGradient>

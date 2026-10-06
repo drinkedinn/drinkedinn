@@ -19,7 +19,7 @@ import track from '../../lib/track';
 
 const MAX = 500;
 
-export default function GroupComposer({ groupId, groupDrink = '🥃', onPosted }) {
+export default function GroupComposer({ groupId, groupDrink = '✨', onPosted }) {
   const { t } = useTheme();
   const { user } = useAuth();
   const toast = useToast();

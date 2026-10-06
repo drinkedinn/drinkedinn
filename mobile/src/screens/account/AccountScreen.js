@@ -138,7 +138,6 @@ export default function AccountScreen({ navigation }) {
         )}
 
         <SettingsGroup title="Your inn">
-          <SettingsRow icon="library-outline" label="Your taste" onPress={() => navigation.navigate('Taste')} />
           <SettingsRow icon="map-outline" label="Places" onPress={() => navigation.navigate('Trips')} />
           <SettingsRow icon="heart-outline" label="Cheered" onPress={() => navigation.navigate('Cheered')} />
           <SettingsRow icon="time-outline" label="Memories" onPress={() => navigation.navigate('Memories')} last />

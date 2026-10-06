@@ -120,7 +120,7 @@ export function countryFlag(code) {
   }
 }
 
-/** "Wine bar · Lisbon, PT" — whatever of that actually exists. */
+/** "Rooftop bar · Lisbon, PT" — whatever of that actually exists. */
 export function placeSubtitle(place) {
   if (!place) return '';
   const country = normaliseCountry(place.country);

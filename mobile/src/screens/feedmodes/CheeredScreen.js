@@ -107,7 +107,7 @@ export default function CheeredScreen({ navigation }) {
             <EmptyState
               icon="heart-outline"
               title="No cheers yet"
-              body="Tap the pint on a moment to save it here. It's your way of saying, this one mattered."
+              body="Tap the heart on a moment to save it here. It's your way of saying, this one mattered."
               actionLabel="Find something worth a cheers"
               onAction={() => navigateByName(navigation, 'Home')}
             />
