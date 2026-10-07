@@ -126,7 +126,7 @@ async function sendDigestEmail(to, { subject, heading, intro, items = [], ctaUrl
         </p>
         <p style="color:#999;font-size:12px;margin-top:28px;border-top:1px solid #eee;padding-top:12px;">
           You're getting this because you have digest emails on.
-          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#999;">Turn these off</a>. Please drink responsibly.
+          <a href="${escapeHtml(unsubscribeUrl)}" style="color:#999;">Turn these off</a>.
         </p>
       </div>`,
   });

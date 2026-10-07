@@ -291,7 +291,7 @@ export default function CreatePostScreen({ navigation }) {
 
           {/* Drink */}
           <Text style={[type.overline, { color: t.textMuted, textTransform: 'uppercase', marginLeft: 16, marginTop: 22, marginBottom: 10 }]}>
-            What are you drinking
+            What made it
           </Text>
           <DrinkPicker value={drink} onChange={setDrink} />
         </ScrollView>

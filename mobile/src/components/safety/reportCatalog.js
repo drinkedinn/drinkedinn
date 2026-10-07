@@ -27,7 +27,7 @@ export const TARGET_TYPES = [
  */
 export const AI_REASONS = [
   { key: 'unsafe_advice', label: 'Unsafe or harmful advice' },
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'inaccurate', label: 'Wrong or misleading' },
   { key: 'harassment', label: 'Hateful or demeaning' },
   { key: 'inappropriate', label: 'Sexual or violent content' },

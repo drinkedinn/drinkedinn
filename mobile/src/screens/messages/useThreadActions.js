@@ -15,7 +15,7 @@ import { useToast } from '../../components/ui';
 
 const REASONS = [
   { key: 'harassment', label: 'Harassment or hate' },
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'inappropriate', label: 'Sexual or violent messages' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'impersonation', label: 'Impersonation' },

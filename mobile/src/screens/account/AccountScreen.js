@@ -180,7 +180,7 @@ export default function AccountScreen({ navigation }) {
 
         <SettingsGroup title="Support">
           <SettingsRow icon="help-circle-outline" label="Help & FAQ" onPress={() => navigation.navigate('Help')} />
-          <SettingsRow icon="heart-outline" label="Drink responsibly" onPress={() => navigation.navigate('Responsible')} />
+          <SettingsRow icon="heart-outline" label="Healthy by design" onPress={() => navigation.navigate('Responsible')} />
           <SettingsRow icon="document-text-outline" label="Terms & policies" onPress={() => navigation.navigate('Legal')} last />
         </SettingsGroup>
 

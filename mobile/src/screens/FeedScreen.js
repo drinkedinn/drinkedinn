@@ -251,7 +251,7 @@ export default function FeedScreen({ navigation }) {
             ) : (
               <EmptyState
                 icon="sparkles-outline"
-                title="The bar's just opened"
+                title="Your feed's just getting started"
                 body="Be the first to share a moment worth remembering."
                 actionLabel="Share a moment"
                 onAction={() => navigation.navigate('Compose')}

@@ -263,7 +263,7 @@ export default function ExploreScreen({ navigation }) {
             <EmptyState
               icon="search-outline"
               title={`No ${tab} for “${q.trim()}”`}
-              body="Try a different name, tag, or drink."
+              body="Try a different name, tag, or place."
             />
           ) : (
             <EmptyState icon="people-outline" title="Nobody here yet" body="Check back once a few more people pull up a seat." />

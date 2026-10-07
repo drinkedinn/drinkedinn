@@ -20,7 +20,7 @@ import { track } from '../../lib/track';
 // Mirrors src/hooks/usePostActions.js so the moderation queue sees one
 // vocabulary regardless of which surface a report came from.
 const STORY_REASONS = [
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },

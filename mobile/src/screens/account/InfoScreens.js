@@ -46,15 +46,15 @@ export function ResponsibleScreen({ navigation }) {
   const points = [
     { icon: 'moon-outline', title: 'Quiet hours', body: 'We never send you a push between 10pm and 8am your local time.' },
     { icon: 'notifications-off-outline', title: 'Capped nudges', body: 'A hard limit of a few notifications a day — no endless pinging.' },
-    { icon: 'flame-outline', title: 'Streaks reward company, not volume', body: 'Streaks count days you took part in the community. They never count drinks.' },
+    { icon: 'flame-outline', title: 'Streaks reward company, not volume', body: 'Streaks count days you took part in the community. They never count what you ordered.' },
     { icon: 'shield-checkmark-outline', title: '18+ only', body: 'Date of birth is checked at sign-up and the age gate is enforced server-side.' },
   ];
   return (
     <Screen>
-      <Header title="Drink responsibly" onBack={() => navigation.goBack()} />
+      <Header title="Healthy by design" onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         <Text style={[type.body, { color: t.textSecondary, lineHeight: 22, marginBottom: 20 }]}>
-          DrinkedInn is about enjoying good drinks with good people — never about drinking more.
+          DrinkedInn is about real moments with good people — never about doing more of anything.
           These limits are built into the product, not just the policy.
         </Text>
         {points.map((p) => (
@@ -71,7 +71,8 @@ export function ResponsibleScreen({ navigation }) {
         <View style={[styles.card, { backgroundColor: t.accentSoft, borderColor: t.accentBorder, marginTop: 8 }]}>
           <Text style={[type.label, { color: t.text, marginBottom: 4 }]}>Need support?</Text>
           <Text style={[type.caption, { color: t.textSecondary, lineHeight: 18 }]}>
-            If drinking stops being fun, talk to someone. Drinkaware and similar services offer free, confidential help.
+            If going out stops feeling good, talk to someone you trust. Free, confidential support services
+            are available in most countries, and we list local ones in Help.
           </Text>
         </View>
       </ScrollView>

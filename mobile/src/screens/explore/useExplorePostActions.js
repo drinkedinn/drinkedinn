@@ -18,7 +18,7 @@ import { showReportSheet } from '../../lib/reportSheet';
 import track from '../../lib/track';
 
 const REASONS = [
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },

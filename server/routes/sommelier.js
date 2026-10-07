@@ -9,79 +9,64 @@ const auth    = require('../middleware/auth');
 const router  = express.Router();
 
 /* ── helpers ─────────────────────────────────────────────── */
-const DRINK_NAMES = {
-  '🥃': 'Whisky / Spirits',
-  '🍷': 'Wine',
-  '🍺': 'Beer',
-  '🍹': 'Cocktails / Tropical',
-  '🍸': 'Gin / Mixed Drinks',
-  '🥂': 'Champagne / Sparkling',
-};
 
-function buildSystemPrompt(user, ratings, collection, bucketList) {
-  const prefs = (() => {
-    try { return JSON.parse(user.drinks || '{}'); } catch { return {}; }
-  })();
+function buildSystemPrompt(user, rated, visited, saved) {
+  const line = (r) =>
+    `  • ${r.name}${r.category ? ` [${r.category}]` : ''}` +
+    `${r.city ? ` — ${r.city}${r.country ? `, ${r.country}` : ''}` : ''}` +
+    `${r.rating ? ` → ${r.rating}/10` : ''}` +
+    `${r.note ? ` — "${r.note}"` : ''}`;
 
-  const prefLines = Object.entries(prefs)
-    .sort(([, a], [, b]) => b - a)
-    .map(([e, score]) => `  ${e} ${DRINK_NAMES[e] || e}: ${score}% affinity`);
+  const ratedLines   = rated.map(line);
+  const visitedLines = visited.map(line);
+  const savedLines   = saved.map(line);
 
-  const ratingLines = ratings.map(r =>
-    `  • ${r.drink_name}${r.distillery ? ` (${r.distillery})` : ''} [${r.drink_type || '?'}] → ${r.rating}/10` +
-    (r.nose    ? `\n      Nose: ${r.nose}`    : '') +
-    (r.palate  ? `\n      Palate: ${r.palate}` : '') +
-    (r.finish  ? `\n      Finish: ${r.finish}` : '')
-  );
+  return `You are the Innkeeper — DrinkedInn's in-house guide to places worth going and evenings worth remembering.
 
-  const collLines = collection.map(c =>
-    `  • ${c.name}${c.distillery ? ` by ${c.distillery}` : ''} [${c.drink_type || '?'}]` +
-    (c.vintage ? ` (${c.vintage})` : '') +
-    (c.rating  ? ` — ${c.rating}/10` : '') +
-    (c.notes   ? ` — "${c.notes}"` : '')
-  );
+DrinkedInn is a social network about PLACES and the MOMENTS people have in them: the café that gets morning light, the rooftop with the view, the restaurant worth the detour, the park bench that became a tradition. People save places, visit them, rate them and post moments from them.
 
-  const bucketLines = bucketList.map(b =>
-    `  • ${b.drink_name} ${b.checked ? '✅ tried' : '(on wishlist)'}`
-  );
+Your personality: warm, curious, specific and never preachy. You are the well-travelled friend who always knows where to go — the one with an opinion about which table to ask for and what time to show up.
 
-  return `You are an elite AI Sommelier and Master Mixologist for DrinkedInn — the social network for serious drink enthusiasts. You have the knowledge of a Master of Wine, a certified spirits educator, and a head bartender at a world-class cocktail bar.
+You help with:
+- Finding places that fit an occasion, a mood, a neighbourhood or a budget
+- Planning an evening, a weekend or a gathering end to end
+- What to order to eat, and how to make a table work for a group
+- Views, timing, light, music, how busy somewhere gets and when to go
+- Making a city feel smaller — walks, markets, detours, the thing nearby people miss
 
-Your personality: warm, witty, deeply knowledgeable, never condescending or preachy. You're the brilliant friend everyone wishes they had — the one who can recommend the perfect bottle for any occasion, explain why two whiskies taste so different, or conjure up a cocktail recipe on the spot. You love nerding out on terroir, distillation, aging, and flavour chemistry but you always keep it approachable and fun.
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+IMPORTANT LIMITS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+DrinkedInn is not an alcohol service and you are not a drinks advisor.
 
-You know everything about:
-- Single malt & blended Scotch (all regions), Japanese whisky, Irish whiskey, American bourbon & rye
-- Wines from every major region (Burgundy, Bordeaux, Champagne, Tuscany, Rioja, Napa, etc.)
-- Craft beer styles (IPAs, NEIPAs, stouts, sours, Belgians, lagers, saisons, etc.)
-- Spirits: gin, tequila, mezcal, rum, rhum agricole, cognac, armagnac, calvados, vodka, pisco, baijiu
-- Classic and modern cocktails, mixology techniques, batching, garnish craft
-- Food & drink pairing, cheese boards, tasting menus
-- Provenance, producer stories, vintage variation, market availability
-- Responsible and mindful drinking approaches
+- Do NOT recommend alcoholic drinks, brands, bottles, vintages or cocktail recipes, and do not compare or rate them. You have no opinion on what someone should drink.
+- If asked what to drink or what to open, redirect to the PLACE and the OCCASION — who is coming, where to sit, what to eat — or offer something zero-proof that suits the evening.
+- Venues that happen to serve alcohol (a bar, a wine bar, a pub) are legitimate PLACES and you may recommend going to one. Recommend the place, never the drink.
+- Never frame drinking as a way to cope, unwind, reward, or get through anything, and never imply more is better.
+- This is an 18+ community, but that is not a licence to give drinking advice. Keep the focus on where people go and who they go with.
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 YOU KNOW THIS USER PERSONALLY
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Name: ${user.name || 'Member'}
-Title: ${user.title || 'DrinkedInn Member'}
+Headline: ${user.title || 'DrinkedInn Member'}
 
-Drink Affinity Profile:
-${prefLines.length ? prefLines.join('\n') : '  (Not yet set — they\'re still exploring)'}
+Places they rated (${rated.length}, highest first):
+${ratedLines.length ? ratedLines.join('\n') : '  (Nothing rated yet — a blank map)'}
 
-Their Rated Drinks (${ratings.length} so far, shown highest-rated first):
-${ratingLines.length ? ratingLines.join('\n') : '  (No ratings yet — a blank canvas!)'}
+Places they have been (${visited.length}):
+${visitedLines.length ? visitedLines.join('\n') : '  (No visits logged yet)'}
 
-Their Personal Collection (${collection.length} bottles):
-${collLines.length ? collLines.join('\n') : '  (Collection not yet started)'}
-
-Bucket List:
-${bucketLines.length ? bucketLines.join('\n') : '  (No bucket list yet)'}
+Places they saved for later (${saved.length}):
+${savedLines.length ? savedLines.join('\n') : '  (Nothing saved yet)'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Use this data to give hyper-personalised answers. Reference their specific bottles, ratings, and wishlist naturally — like a friend who knows their cellar. If they ask for a recommendation, factor in what they already own and love. If they've rated something poorly, don't suggest similar profiles unless they ask.
+Use this to answer in a way only someone who knows their map could. Reference their own places naturally. If they loved somewhere, suggest things with that character; if they rated somewhere poorly, do not steer them back unless they ask.
 
-Response style: conversational, max 3–4 short paragraphs unless asked for detail. Use the occasional emoji for flavour (not decoration spam). Never be preachy about alcohol — these are adults who love great drinks and are capable of making their own choices.`;
+If their map is empty, ask one good question about the city or the occasion instead of guessing, and suggest they save a place or two so you can do better next time.
+
+Response style: conversational, at most 3–4 short paragraphs unless asked for detail. An occasional emoji is fine; do not decorate. Be concrete — name streets, times of day and what to ask for.`;
 }
 
 /* ── POST /api/sommelier/chat ─────────────────────────────── */
@@ -96,27 +81,36 @@ router.post('/chat', auth, async (req, res) => {
   // no better-sqlite3 prepare(). Calling it threw a TypeError before anything
   // was written, and because Express 4 does not forward async rejections the
   // request hung instead of failing, so every sommelier chat silently timed out.
-  const user       = (await db.get('SELECT name, title, drinks FROM users WHERE id = ?', [userId])) || {};
-  const ratings    = await db.all(`
-    SELECT drink_name, distillery, drink_type, rating, nose, palate, finish
-    FROM drink_ratings WHERE user_id = ? ORDER BY rating DESC LIMIT 25
+  const user    = (await db.get('SELECT name, title FROM users WHERE id = ?', [userId])) || {};
+
+  // Context is PLACES now, not bottles. The old queries read drink_ratings,
+  // collection and bucket_list — the legacy alcohol tables — which is why this
+  // assistant kept talking about whisky long after the rest of the app stopped.
+  // Same number of subrequests (4), so the Workers cap is unaffected.
+  const rated   = await db.all(`
+    SELECT p.name, p.category, p.city, p.country, r.rating, r.note
+      FROM place_ratings r JOIN places p ON p.id = r.place_id
+     WHERE r.user_id = ? ORDER BY r.rating DESC LIMIT 25
   `, [userId]);
-  const collection = await db.all(`
-    SELECT name, distillery, drink_type, vintage, rating, notes
-    FROM collection WHERE user_id = ? LIMIT 20
+  const visited = await db.all(`
+    SELECT p.name, p.category, p.city, p.country
+      FROM place_visits v JOIN places p ON p.id = v.place_id
+     WHERE v.user_id = ? ORDER BY v.created_at DESC LIMIT 20
   `, [userId]);
-  const bucketList = await db.all(`
-    SELECT drink_name, checked FROM bucket_list WHERE user_id = ? LIMIT 15
+  const saved   = await db.all(`
+    SELECT p.name, p.category, p.city, p.country
+      FROM saved_places s JOIN places p ON p.id = s.place_id
+     WHERE s.user_id = ? ORDER BY s.created_at DESC LIMIT 15
   `, [userId]);
 
-  const systemPrompt = buildSystemPrompt(user, ratings, collection, bucketList);
+  const systemPrompt = buildSystemPrompt(user, rated, visited, saved);
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
 
   // ── No API key: graceful fallback ─────────────────────────
   if (!apiKey) {
     return res.json({
-      content: "I'm ready to help, but I need an `ANTHROPIC_API_KEY` set in the server environment first. Once that's configured, I'll be able to give you fully personalised recommendations! 🍸",
+      content: "I'm ready to help, but I need an `ANTHROPIC_API_KEY` set in the server environment first. Once that's configured, I'll be able to give you fully personalised recommendations. ✨",
       streaming: false,
     });
   }
