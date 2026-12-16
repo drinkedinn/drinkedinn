@@ -68,20 +68,22 @@ const SAVED = {
   5: ['Val d Orcia Trattoria', 'Alfama Courtyard', 'Marche des Capucins'],
   6: ['Cubbon Park', 'Shaniwar Market'],
 };
+// Scores are 1-5, the range routes/ratings.js accepts and both apps draw as
+// stars. They were 8-10 once, which showed as "9 out of 5" on mobile.
 const RATINGS = {
-  1: [['Marine Drive Promenade', 9, 'Go at 6:30, the light does something unreasonable.'],
-      ['Blue Door Coffee Counter', 10, 'Seven seats, one record player. Sit at the counter.'],
-      ['Kala Ghoda Cafe', 8, 'Corner table by the window or nothing.']],
-  2: [['Mercado 20 de Noviembre', 10, 'Follow the longest queue. Always.'],
-      ['Charminar Biryani House', 9, 'Worth the detour and the wait.']],
-  3: [['Val d Orcia Trattoria', 10, 'No menu. Just say yes to everything.'],
-      ['Marche des Capucins', 8, 'Saturday morning, early.']],
-  4: [['Englischer Garten', 9, 'Walk the whole thing. Takes an afternoon.'],
-      ['Cubbon Park', 8, 'Early morning before the city wakes up.']],
-  5: [['Oia Steps', 9, 'Crowded, still worth it.'],
-      ['Anjuna Cliff', 10, 'Stay for the whole sunset, not the photo.']],
-  6: [['Miradouro da Senhora do Monte', 10, 'The best view in the city, and it is free.'],
-      ['Alfama Courtyard', 9, 'Thursday, 9pm, no cover.']],
+  1: [['Marine Drive Promenade', 5, 'Go at 6:30, the light does something unreasonable.'],
+      ['Blue Door Coffee Counter', 5, 'Seven seats, one record player. Sit at the counter.'],
+      ['Kala Ghoda Cafe', 4, 'Corner table by the window or nothing.']],
+  2: [['Mercado 20 de Noviembre', 5, 'Follow the longest queue. Always.'],
+      ['Charminar Biryani House', 5, 'Worth the detour and the wait.']],
+  3: [['Val d Orcia Trattoria', 5, 'No menu. Just say yes to everything.'],
+      ['Marche des Capucins', 4, 'Saturday morning, early.']],
+  4: [['Englischer Garten', 5, 'Walk the whole thing. Takes an afternoon.'],
+      ['Cubbon Park', 4, 'Early morning before the city wakes up.']],
+  5: [['Oia Steps', 5, 'Crowded, still worth it.'],
+      ['Anjuna Cliff', 5, 'Stay for the whole sunset, not the photo.']],
+  6: [['Miradouro da Senhora do Monte', 5, 'The best view in the city, and it is free.'],
+      ['Alfama Courtyard', 5, 'Thursday, 9pm, no cover.']],
 };
 
 (async () => {
@@ -123,6 +125,9 @@ const RATINGS = {
   }
   for (const [uid, rows] of Object.entries(RATINGS)) {
     for (const [n, rating, note] of rows) {
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        throw new Error(`Rating for ${n} is ${rating}; routes/ratings.js accepts 1-5.`);
+      }
       const pid = idOf.get(n); if (!pid) continue;
       // place_ratings has a UNIQUE(user_id, place_id); upsert matches routes/ratings.js
       stmts.push({ sql: `INSERT INTO place_ratings (user_id, place_id, rating, note) VALUES (?,?,?,?)
