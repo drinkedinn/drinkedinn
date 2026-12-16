@@ -361,6 +361,13 @@ the `triggers` block in `wrangler.jsonc`.
 
 ## Leaving Vercel — the cutover
 
+> **Status (16 Dec 2026):** done for `www`. `www.drinkedinn.com` and its
+> `/api` are served by the Worker (`/api/health` reports `"runtime":"workers"`,
+> no `x-vercel-id`). The bare domain still reaches Vercel, which only redirects
+> to `www`. The old `drinkeden` Vercel project still holds production database
+> credentials; retire it (see LAUNCH_CHECKLIST.md). The text below is the
+> original plan, kept for reference.
+
 The app is deployed to Workers, but `drinkedinn.com` still serves the old
 Vercel build. DNS is already in Cloudflare and proxied (`cf-ray` on every
 response); it is proxying *to* Vercel (`x-vercel-id`). So this is a routing
