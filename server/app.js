@@ -222,7 +222,7 @@ function createApp({ isWorker = IS_WORKER } = {}) {
     const db = require('./db');
     const orchestrator = new Orchestrator(db, {
       orgName: 'DrinkedInn',
-      orgIndustry: 'Social / Beverages',
+      orgIndustry: 'Social / Lifestyle',
       maxAutoSpend: 500,
       llm: { provider: process.env.LLM_PROVIDER || 'simulation' },
     });

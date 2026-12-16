@@ -46,7 +46,7 @@ router.get('/unsubscribe', async (req, res) => {
       .status(200)
       .send(
         `<html><body style="font-family:sans-serif;text-align:center;padding:60px;">
-           <h2>You're unsubscribed 🥃</h2>
+           <h2>You're unsubscribed</h2>
            <p>You won't get re-engagement emails anymore. You can turn them back on in your notification settings.</p>
            <p><a href="${config.publicBaseUrl}">Back to DrinkedInn</a></p>
          </body></html>`

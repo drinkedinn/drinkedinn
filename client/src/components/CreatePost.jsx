@@ -22,7 +22,7 @@ export default function CreatePost({ onPost }) {
         </div>
       </div>
       <div style={{ display: 'flex', gap: 8, paddingLeft: 56 }}>
-        {[['📸', 'Photo'], ['📍', 'Location'], ['🏷️', 'Tag'], ['🍹', 'Drink']].map(([icon, label]) => (
+        {[['📸', 'Photo'], ['📍', 'Location'], ['🏷️', 'Tag'], ['✨', 'Moment']].map(([icon, label]) => (
           <button key={label} onClick={onPost} style={{
             display: 'flex', alignItems: 'center', gap: 5,
             background: t.cardAlt, border: `1.5px solid ${t.border}`,

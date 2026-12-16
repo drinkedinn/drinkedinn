@@ -106,7 +106,13 @@ export default function PostCard({ post: initial, onUserClick, onDelete, style: 
       await api.post('/reports', { target_type: 'post', target_id: post.id, reason });
       setReported(true);
       setShowMenu(false);
-    } catch {}
+    } catch (err) {
+      // Never fail silently: for a child-safety report the email route matters.
+      window.alert(
+        (err?.response?.data?.error || 'We could not send that report.') +
+        ' Please try again, or email childsafety@drinkedinn.com for anything involving a child.'
+      );
+    }
   };
 
   const isOwn = user?.id === post.user_id;
@@ -176,7 +182,10 @@ export default function PostCard({ post: initial, onUserClick, onDelete, style: 
                   <>
                     <button onClick={() => reportPost('Spam or misleading')} style={menuBtn(t)}>🚩 Spam</button>
                     <button onClick={() => reportPost('Inappropriate content')} style={menuBtn(t)}>⚠️ Inappropriate</button>
-                    <button onClick={() => reportPost('Promotes excessive drinking')} style={menuBtn(t)}>🍺 Irresponsible</button>
+                    {/* Key, not prose: server moderation.js floors 'unsafe_drinking' to P1 (same key mobile sends). */}
+                    <button onClick={() => reportPost('unsafe_drinking')} style={menuBtn(t)}>⚠️ Encourages unsafe behaviour</button>
+                    {/* 'csae' prefix: server/routes/moderation.js raises it to P0, never deduped or rate-limited. */}
+                    <button onClick={() => reportPost('csae')} style={menuBtn(t)}>🛡️ Involves or endangers a child</button>
                   </>
                 )}
                 {reported && <div style={{ padding: '8px 12px', color: t.textMuted, fontSize: 12 }}>✓ Reported</div>}
@@ -236,12 +245,12 @@ export default function PostCard({ post: initial, onUserClick, onDelete, style: 
 
       {/* Stats */}
       <div style={{ padding: '10px 20px', display: 'flex', justifyContent: 'space-between', color: t.textFaint, fontSize: 13, borderBottom: `1px solid ${t.borderSub}` }}>
-        <span>🍺 {fmtNum(post.cheer_count)} cheers</span>
+        <span>❤️ {fmtNum(post.cheer_count)} cheers</span>
         <span onClick={() => setShowDetail(true)} style={{ cursor: 'pointer', transition: 'color 0.2s' }}
           onMouseEnter={e => e.target.style.color = t.textSub}
           onMouseLeave={e => e.target.style.color = t.textFaint}
         >
-          {post.comment_count} comments · {fmtNum(post.repour_count)} repours
+          {post.comment_count} comments · {fmtNum(post.repour_count)} reshares
         </span>
       </div>
 
@@ -249,11 +258,11 @@ export default function PostCard({ post: initial, onUserClick, onDelete, style: 
       <div style={{ display: 'flex', padding: '4px 8px' }}>
         {[
           {
-            icon: <span style={{ display: 'inline-block', animation: cheerAnim ? 'cheerBounce 0.6s ease' : 'none', fontSize: 16 }}>{post.user_cheered ? '🍺' : '🥂'}</span>,
+            icon: <span style={{ display: 'inline-block', animation: cheerAnim ? 'cheerBounce 0.6s ease' : 'none', fontSize: 16 }}>{post.user_cheered ? '❤️' : '🤍'}</span>,
             label: post.user_cheered ? 'Cheers!' : 'Cheers', action: cheer, active: post.user_cheered
           },
           { icon: <span style={{ fontSize: 16 }}>💬</span>, label: `Comment`, action: loadComments },
-          { icon: <span style={{ fontSize: 16, display: 'inline-block', transition: 'transform 0.3s', transform: post.user_repoured ? 'rotate(180deg)' : 'none' }}>🔄</span>, label: post.user_repoured ? 'Repoured' : 'Repour', action: repour, active: post.user_repoured },
+          { icon: <span style={{ fontSize: 16, display: 'inline-block', transition: 'transform 0.3s', transform: post.user_repoured ? 'rotate(180deg)' : 'none' }}>🔄</span>, label: post.user_repoured ? 'Reshared' : 'Reshare', action: repour, active: post.user_repoured },
           { icon: <span style={{ fontSize: 16 }}>📤</span>, label: 'Share', action: () => { navigator.clipboard?.writeText(window.location.origin + '?post=' + post.id); } },
         ].map(btn => (
           <button key={btn.label} onClick={btn.action} style={{

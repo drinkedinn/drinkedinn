@@ -10,6 +10,7 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import api from '../../api';
 import { useToast } from '../../components/ui';
 
@@ -19,6 +20,7 @@ const REASONS = [
   { key: 'inappropriate', label: 'Sexual or violent messages' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'impersonation', label: 'Impersonation' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -42,7 +44,7 @@ export default function useThreadActions({ userId, name, onBlocked } = {}) {
           target_id: userId,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toast?.show(e.safeMessage || 'Could not send that report.', 'error');
       }

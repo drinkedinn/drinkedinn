@@ -59,7 +59,7 @@ export default function useReportRouter(navigation) {
           navigation.navigate('Groups');
           break;
         case 'ai':
-          hint('Press and hold the Innkeeper’s reply to report it.');
+          hint('Tap “Report” under the Innkeeper’s reply.');
           navigation.navigate('AskInnkeeper');
           break;
         case 'child_safety':

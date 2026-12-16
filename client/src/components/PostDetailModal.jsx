@@ -105,8 +105,8 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
 
           {/* Stats bar */}
           <div style={{ padding: '10px 20px', display: 'flex', justifyContent: 'space-between', color: t.textFaint, fontSize: 13, borderTop: `1px solid ${t.borderSub}`, borderBottom: `1px solid ${t.borderSub}` }}>
-            <span>🍺 {fmtNum(post.cheer_count)} cheers</span>
-            <span>{post.comment_count} comments · {fmtNum(post.repour_count)} repours</span>
+            <span>❤️ {fmtNum(post.cheer_count)} cheers</span>
+            <span>{post.comment_count} comments · {fmtNum(post.repour_count)} reshares</span>
           </div>
 
           {/* Action buttons */}
@@ -119,7 +119,7 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
               onMouseEnter={e => { e.currentTarget.style.background = t.cardAlt; e.currentTarget.style.color = t.accent; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = post.user_cheered ? t.accent : t.textMuted; }}
             >
-              <span style={{ fontSize: 16 }}>{post.user_cheered ? '🍺' : '🥂'}</span>
+              <span style={{ fontSize: 16 }}>{post.user_cheered ? '❤️' : '🤍'}</span>
               <span>{post.user_cheered ? 'Cheers!' : 'Cheers'}</span>
             </button>
             <button onClick={() => { navigator.clipboard?.writeText(window.location.origin); }} style={{
@@ -142,7 +142,7 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
             {loading && <div style={{ color: t.textMuted, fontSize: 13 }}>Loading comments…</div>}
             {!loading && comments.length === 0 && (
               <div style={{ textAlign: 'center', color: t.textMuted, fontSize: 13, padding: '20px 0' }}>
-                No comments yet. Start the conversation! 🥃
+                No comments yet. Start the conversation! 💬
               </div>
             )}
             {comments.map(c => (

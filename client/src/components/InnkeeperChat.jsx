@@ -1,20 +1,22 @@
 /**
- * SommelierChat — Floating AI Sommelier powered by Claude.
- * Reads the user's real drink ratings, collection & taste profile from the
- * server and streams back hyper-personalised recommendations.
+ * InnkeeperChat — the floating "Innkeeper", DrinkedInn's guide to places worth
+ * going, powered by Claude. The server (routes/sommelier.js — path kept for
+ * compatibility) reads the member's rated, visited and saved places and answers
+ * with recommendations for places, never drinks.
  */
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth }  from '../context/AuthContext';
+import api from '../api';
 
 /* ── Suggested starter questions ───────────────────────── */
 const SUGGESTIONS = [
-  { emoji: '🎁', text: 'What bottle should I gift a whisky lover?' },
-  { emoji: '🍽️', text: 'What pairs well with a rich beef stew?' },
-  { emoji: '🔍', text: 'Recommend something similar to my top-rated drink' },
-  { emoji: '🍹', text: 'Build me a cocktail from common home spirits' },
-  { emoji: '📦', text: 'What should I add to my collection next?' },
-  { emoji: '🌍', text: 'Suggest a drink from a country I haven\'t tried yet' },
+  { emoji: '🌇', text: 'Where should I go for a sunset this weekend?' },
+  { emoji: '🍽️', text: 'Somewhere good for a long dinner with friends' },
+  { emoji: '🔍', text: 'Find me somewhere like my top-rated place' },
+  { emoji: '🎂', text: 'Ideas for a birthday plan in my city' },
+  { emoji: '📌', text: 'What should I save for my next trip?' },
+  { emoji: '🌍', text: 'Suggest a city I haven\'t explored yet' },
 ];
 
 /* ── Tiny markdown renderer (bold + newlines only) ─────── */
@@ -40,7 +42,7 @@ function renderMd(text) {
     .replace(/\n/g, '<br/>');
 }
 
-export default function SommelierChat() {
+export default function InnkeeperChat() {
   const { t } = useTheme();
   const { user } = useAuth();
 
@@ -51,6 +53,31 @@ export default function SommelierChat() {
   const [streamBuf, setStreamBuf] = useState('');   // accumulating streamed tokens
   const [error, setError]         = useState('');
   const [unread, setUnread]       = useState(false);
+
+  // One-time permission before anything is sent to the AI provider (Apple
+  // 5.1.2(i), and what the privacy policy promises). Stored per member, so a
+  // shared browser does not carry one person's consent over to another.
+  const consentKey = user?.id ? `di_innkeeper_ai_ok_${user.id}` : null;
+  const [aiOk, setAiOk] = useState(false);
+  useEffect(() => {
+    setAiOk(!!consentKey && localStorage.getItem(consentKey) === '1');
+  }, [consentKey]);
+  // Hidden until the server confirms an AI key is configured, so members never
+  // meet a feature that cannot answer. Errors count as "not available".
+  const [available, setAvailable] = useState(false);
+  useEffect(() => {
+    if (!user?.id) { setAvailable(false); return undefined; }
+    let live = true;
+    api.get('/sommelier/status')
+      .then((r) => { if (live) setAvailable(!!r.data?.available); })
+      .catch(() => { if (live) setAvailable(false); });
+    return () => { live = false; };
+  }, [user?.id]);
+
+  const allowAi = () => {
+    if (consentKey) localStorage.setItem(consentKey, '1');
+    setAiOk(true);
+  };
 
   const bottomRef  = useRef(null);
   const inputRef   = useRef(null);
@@ -76,7 +103,7 @@ export default function SommelierChat() {
 
   const sendMessage = useCallback(async (text) => {
     const msg = (text || input).trim();
-    if (!msg || streaming) return;
+    if (!msg || streaming || !aiOk) return;
 
     setInput('');
     setError('');
@@ -149,7 +176,7 @@ export default function SommelierChat() {
       setStreaming(false);
       setStreamBuf('');
     }
-  }, [input, history, streaming, token, open]);
+  }, [input, history, streaming, token, open, aiOk]);
 
   const handleKey = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
@@ -163,13 +190,15 @@ export default function SommelierChat() {
     ...(streamBuf ? [{ role: 'assistant', content: streamBuf, streaming: true }] : []),
   ];
 
+  if (!available) return null;
+
   /* ───────────────────────────────────────────────────── */
   return (
     <>
       {/* ── Floating trigger button ───────────────────── */}
       <button
         onClick={() => setOpen(v => !v)}
-        title="Ask the AI Sommelier"
+        title="Ask the Innkeeper"
         style={{
           position: 'fixed',
           bottom: 80,           /* above mobile bottom nav */
@@ -192,7 +221,7 @@ export default function SommelierChat() {
           transform: open ? 'scale(1.05)' : 'scale(1)',
         }}
       >
-        {open ? '✕' : '🍸'}
+        {open ? '✕' : '✨'}
         {unread && !open && (
           <span style={{
             position: 'absolute', top: 4, right: 4,
@@ -220,7 +249,7 @@ export default function SommelierChat() {
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            animation: 'sommelierIn 0.25s cubic-bezier(0.34,1.56,0.64,1)',
+            animation: 'innkeeperIn 0.25s cubic-bezier(0.34,1.56,0.64,1)',
           }}
         >
           {/* Header */}
@@ -232,17 +261,17 @@ export default function SommelierChat() {
             gap: 10,
             flexShrink: 0,
           }}>
-            <span style={{ fontSize: 26 }}>🍸</span>
+            <span style={{ fontSize: 26 }}>✨</span>
             <div style={{ flex: 1 }}>
               <div style={{ fontWeight: 700, color: '#fff', fontSize: 15, lineHeight: 1.2 }}>
-                AI Sommelier
+                The Innkeeper
               </div>
               <div style={{ color: 'rgba(255,255,255,0.82)', fontSize: 11 }}>
                 {streaming
                   ? <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                      <TypingDots /> Pouring a thought…
+                      <TypingDots /> Thinking…
                     </span>
-                  : 'Your personal drinks expert'}
+                  : 'Your guide to places worth going'}
               </div>
             </div>
             {history.length > 0 && (
@@ -282,16 +311,37 @@ export default function SommelierChat() {
                   padding: '16px 8px 12px',
                   color: t.textSub,
                 }}>
-                  <div style={{ fontSize: 36, marginBottom: 8 }}>🥃</div>
+                  <div style={{ fontSize: 36, marginBottom: 8 }}>🧭</div>
                   <div style={{ fontWeight: 600, fontSize: 14, color: t.text, marginBottom: 4 }}>
                     Welcome, {user?.name?.split(' ')[0] || 'there'}
                   </div>
                   <div style={{ fontSize: 12, lineHeight: 1.5 }}>
-                    I know your taste profile and collection. Ask me anything about drinks.
+                    I know the places you've rated, visited and saved. Ask me where to go next.
                   </div>
                 </div>
 
-                {/* Suggestion chips */}
+                {!aiOk ? (
+                  <div role="region" aria-label="Allow the Innkeeper" style={{
+                    background: t.accentSoft, border: `1px solid ${t.vibeBorder}`, borderRadius: 14,
+                    padding: '12px 14px', fontSize: 12, lineHeight: 1.55, color: t.text,
+                  }}>
+                    <div style={{ fontWeight: 700, marginBottom: 6 }}>Before we start</div>
+                    To answer, the Innkeeper sends your name and headline, the places you've rated (with
+                    your notes), visited and saved, and your messages to Anthropic, an AI provider. Nothing
+                    is sent until you allow it.{' '}
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: t.accent }}>Privacy policy</a>
+                    <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                      <button onClick={allowAi} style={{
+                        flex: 1, padding: '8px 10px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                        background: t.accent, color: '#fff', fontWeight: 700, fontSize: 12,
+                      }}>Allow and continue</button>
+                      <button onClick={() => setOpen(false)} style={{
+                        flex: 1, padding: '8px 10px', borderRadius: 10, cursor: 'pointer',
+                        background: 'none', border: `1px solid ${t.border}`, color: t.textSub, fontSize: 12,
+                      }}>Not now</button>
+                    </div>
+                  </div>
+                ) : (
                 <div style={{
                   display: 'flex',
                   flexWrap: 'wrap',
@@ -323,6 +373,7 @@ export default function SommelierChat() {
                     </button>
                   ))}
                 </div>
+                )}
               </div>
             )}
 
@@ -345,7 +396,7 @@ export default function SommelierChat() {
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontSize: 14, flexShrink: 0, marginBottom: 2,
                   }}>
-                    🍸
+                    ✨
                   </div>
                 )}
                 <div style={{
@@ -403,9 +454,9 @@ export default function SommelierChat() {
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={handleKey}
-              placeholder="Ask about a drink, pairing, recipe…"
+              placeholder="Ask about a place, a plan, a city…"
               rows={1}
-              disabled={streaming}
+              disabled={streaming || !aiOk}
               style={{
                 flex: 1,
                 background: t.inputBg,
@@ -431,7 +482,7 @@ export default function SommelierChat() {
             />
             <button
               onClick={() => sendMessage()}
-              disabled={streaming || !input.trim()}
+              disabled={streaming || !aiOk || !input.trim()}
               style={{
                 width: 38,
                 height: 38,
@@ -462,14 +513,14 @@ export default function SommelierChat() {
             color: t.textMuted,
             flexShrink: 0,
           }}>
-            Powered by Claude · Knows your collection & taste profile
+            Powered by Claude · Knows the places you’ve been, saved and rated
           </div>
         </div>
       )}
 
       {/* ── Panel slide-in keyframe ───────────────────── */}
       <style>{`
-        @keyframes sommelierIn {
+        @keyframes innkeeperIn {
           from { opacity: 0; transform: translateY(20px) scale(0.96); }
           to   { opacity: 1; transform: translateY(0)   scale(1); }
         }

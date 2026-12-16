@@ -9,6 +9,8 @@ const DecisionEngine = require('./decisionEngine');
 const LLMProvider = require('./llmProvider');
 const crypto = require('crypto');
 
+const PICKER_EMOJI = new Set(['✨', '🌇', '🍽️', '🎶', '👥', '🧭', '☕', '🌙', '🎉', '🏖️']);
+
 class Orchestrator {
   constructor(db, orgConfig = {}) {
     this.db = db;
@@ -69,9 +71,11 @@ class Orchestrator {
         this.db.get('SELECT COUNT(*) as c FROM drink_groups'),
         this.db.get('SELECT COUNT(*) as c FROM events'),
         this.db.get('SELECT COUNT(*) as c FROM challenges'),
-        this.db.get('SELECT COUNT(*) as c FROM drink_ratings'),
+        // Place tables, not the retired drink_ratings / collection (purged).
+        // Keys below are unchanged so anything reading these stats still works.
+        this.db.get('SELECT COUNT(*) as c FROM place_ratings'),
         this.db.get('SELECT COUNT(*) as c FROM messages'),
-        this.db.get('SELECT COUNT(*) as c FROM collection'),
+        this.db.get('SELECT COUNT(*) as c FROM place_visits'),
       ]);
       return {
         users: users?.c || 0,
@@ -195,12 +199,16 @@ class Orchestrator {
     try {
       const { command, payload } = decision.execution;
       const userId = 1; // Fallback to founder ID
+      // An agent's payload is model output: clamp the emoji to the compose
+      // picker set (mobile/src/components/compose/DrinkPicker.js) so an agent can
+      // never publish something a real user could not pick.
+      const emoji = (e) => (PICKER_EMOJI.has(e) ? e : '✨');
       if (command === 'create_event') {
-        await this.db.run('INSERT INTO events (user_id, title, date, location, drink) VALUES (?, ?, ?, ?, ?)', [userId, payload.title, payload.date, payload.location || '', payload.drink || '🥃']);
+        await this.db.run('INSERT INTO events (user_id, title, date, location, drink) VALUES (?, ?, ?, ?, ?)', [userId, payload.title, payload.date, payload.location || '', emoji(payload.drink)]);
       } else if (command === 'create_group') {
-        await this.db.run('INSERT INTO drink_groups (name, description, drink_type, created_by) VALUES (?, ?, ?, ?)', [payload.name, payload.description, payload.drink_type || 'Mixed', userId]);
+        await this.db.run('INSERT INTO drink_groups (name, description, drink_type, created_by) VALUES (?, ?, ?, ?)', [payload.name, payload.description, emoji(payload.drink_type), userId]);
       } else if (command === 'create_post') {
-        await this.db.run('INSERT INTO posts (user_id, content, drink) VALUES (?, ?, ?)', [userId, payload.content, payload.drink || '🥃']);
+        await this.db.run('INSERT INTO posts (user_id, content, drink) VALUES (?, ?, ?)', [userId, payload.content, emoji(payload.drink)]);
       }
       this._addActivity('action_executed', { agentRole: decision.agentRole, command, payload });
     } catch (e) {

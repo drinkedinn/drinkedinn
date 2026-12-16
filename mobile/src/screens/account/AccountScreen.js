@@ -10,6 +10,7 @@ import { Screen, Header, Avatar, Icon, Bounce, Button } from '../../components/u
 import { SettingsGroup, SettingsRow } from '../../components/SettingsRow';
 import { isBiometricAvailable, isLockEnabled } from '../../lib/appLock';
 import api from '../../api';
+import useInnkeeperAvailable from '../../hooks/useInnkeeperAvailable';
 
 function StatTile({ value, label, icon }) {
   const { t } = useTheme();
@@ -25,6 +26,7 @@ function StatTile({ value, label, icon }) {
 export default function AccountScreen({ navigation }) {
   const { t, mode, pref } = useTheme();
   const { user, logout, refresh } = useAuth();
+  const innkeeperAvailable = useInnkeeperAvailable();
   const [resendState, setResendState] = useState('idle');   // idle | sending | sent
 
   const resendVerification = useCallback(async () => {
@@ -147,7 +149,9 @@ export default function AccountScreen({ navigation }) {
           <SettingsRow icon="people-outline" label="Groups" onPress={() => navigation.navigate('Groups')} />
           <SettingsRow icon="calendar-outline" label="Events" onPress={() => navigation.navigate('Events')} />
           <SettingsRow icon="trophy-outline" label="Challenges" onPress={() => navigation.navigate('Challenges')} />
-          <SettingsRow icon="sparkles-outline" label="Ask the Innkeeper" onPress={() => navigation.navigate('AskInnkeeper')} />
+          {innkeeperAvailable ? (
+            <SettingsRow icon="sparkles-outline" label="Ask the Innkeeper" onPress={() => navigation.navigate('AskInnkeeper')} />
+          ) : null}
           <SettingsRow icon="gift-outline" label="Invite friends" onPress={() => navigation.navigate('Invite')} last />
         </SettingsGroup>
 

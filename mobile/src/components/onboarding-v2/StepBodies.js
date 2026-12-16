@@ -131,7 +131,7 @@ export function PeopleStep({
       ) : list.length === 0 ? (
         <EmptyState
           icon={failed ? 'cloud-offline-outline' : 'people-outline'}
-          title={failed ? "Couldn't reach the bar" : 'Quiet in here'}
+          title={failed ? "Can't connect right now" : 'Quiet in here'}
           body={
             failed
               ? "We couldn't load suggestions just now. Give it another try."

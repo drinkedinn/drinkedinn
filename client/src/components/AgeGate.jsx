@@ -3,6 +3,7 @@ import Logo from './Logo';
 
 export default function AgeGate({ children }) {
   const [ok, setOk] = useState(() => localStorage.getItem('di_age_ok') === '1');
+  const [declined, setDeclined] = useState(false);
 
   if (ok) return children;
 
@@ -21,10 +22,11 @@ export default function AgeGate({ children }) {
           Adults only
         </h2>
         <p style={{ color: '#8b8fa8', fontSize: 14, lineHeight: 1.6, marginBottom: 28 }}>
-          DrinkedInn is for adults. To come in, you need to be of legal drinking age
-          where you live.
+          {declined
+            ? "Sorry, DrinkedInn is only for adults. Come back when you're old enough."
+            : 'DrinkedInn is for adults. To come in, you need to be at least 18, or older where the law in your country sets a higher minimum.'}
         </p>
-        <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+        {!declined && <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
           <button
             onClick={() => { localStorage.setItem('di_age_ok', '1'); setOk(true); }}
             style={{
@@ -35,10 +37,10 @@ export default function AgeGate({ children }) {
               boxShadow: '0 4px 16px rgba(245,166,35,0.35)',
             }}
           >
-            Yes, I'm of legal age
+            Yes, I'm old enough
           </button>
           <button
-            onClick={() => { window.location.href = 'https://www.drinkaware.co.uk/'; }}
+            onClick={() => setDeclined(true)}
             style={{
               flex: 1, padding: '13px 20px',
               background: 'none',
@@ -48,9 +50,9 @@ export default function AgeGate({ children }) {
           >
             No, exit
           </button>
-        </div>
+        </div>}
         <p style={{ color: '#555870', fontSize: 11, marginTop: 20 }}>
-          By coming in, you confirm you're of legal drinking age where you live.
+          By coming in, you confirm you meet the minimum age where you live. We check your date of birth when you sign up.
         </p>
       </div>
     </div>

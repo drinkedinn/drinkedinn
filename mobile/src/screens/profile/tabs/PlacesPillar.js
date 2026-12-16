@@ -134,7 +134,7 @@ export default function PlacesPillar({
         title={isMe ? 'No places pinned yet' : 'No places yet'}
         body={
           isMe
-            ? 'Add your first place from the map — the corner table, the harbour bar, the one you keep going back to.'
+            ? 'Add your first place from the map — the corner table, the harbour café, the one you keep going back to.'
             : 'The places they’ve been will show up here.'
         }
         actionLabel={isMe ? 'Find a place' : undefined}
@@ -235,7 +235,7 @@ export default function PlacesPillar({
           ) : (
             <Text style={[type.body, styles.quiet, { color: t.textMuted }]}>
               {isMe
-                ? 'No moments saved here yet — next round, pin one to this place.'
+                ? 'No moments saved here yet — next time, pin one to this place.'
                 : 'They haven’t shared a moment from here yet.'}
             </Text>
           )}

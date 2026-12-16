@@ -14,12 +14,15 @@ import DateChip from '../../components/events/DateChip';
 import { fullDate, formatTime, longDate, hasTime, parseEventDate, whenLabel } from '../../components/events/dateUtils';
 import { track } from '../../lib/track';
 import { navigateByName } from '../../lib/nav';
+import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, isChildSafetyReason, reportSentMessage } from '../../components/safety/reportCatalog';
 
 const REPORT_REASONS = [
   { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -155,7 +158,7 @@ export default function EventDetailScreen({ navigation, route }) {
         target_id: event.user_id,
         reason: `${reason} — event #${event.id} "${(event.title || '').slice(0, 80)}"`,
       });
-      toast?.show('Reported. Our team will review it.', 'success');
+      toast?.show(reportSentMessage(reason), 'success');
     } catch (e) {
       toast?.show(e.safeMessage || 'Could not send that report.', 'error');
     }
@@ -165,8 +168,12 @@ export default function EventDetailScreen({ navigation, route }) {
     // Reasons pass label to the server here (rather than key) — kept to match
     // how the module originally submitted; showReportSheet still handles any
     // number of options on both platforms, which is the fix.
+    // The one exception is child safety: the server raises a report to P0 only
+    // when its reason STARTS with "csae", so that key always leads.
     const key = await showReportSheet({ title: "Report this event — what's wrong with it?", reasons: REPORT_REASONS });
-    if (key) submitReport(REPORT_REASONS.find((r) => r.key === key)?.label || key);
+    if (!key) return;
+    const label = REPORT_REASONS.find((r) => r.key === key)?.label;
+    submitReport(isChildSafetyReason(key) ? `${key}: ${label || 'child safety'}` : label || key);
   }, [submitReport]);
 
   const blockHost = useCallback(() => {

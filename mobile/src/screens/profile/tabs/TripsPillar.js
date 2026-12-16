@@ -110,7 +110,7 @@ export default function TripsPillar({
         body={
           isMe
             ? 'Mark yourself as been-there at a place and the country shows up here — a quiet map of the people you met along the way.'
-            : 'The countries they’ve raised a glass in will show up here.'
+            : 'The countries they’ve been to will show up here.'
         }
         actionLabel={isMe ? 'Find a place' : undefined}
         onAction={isMe ? () => navigateByName(navigation, 'Explore') : undefined}

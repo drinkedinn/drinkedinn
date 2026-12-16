@@ -279,7 +279,7 @@ export default function ContentList({ permissions = null, role = null }) {
                       </td>
 
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap', color: C.textMuted, fontSize: 12.5 }}>
-                        🥂 {fmtCount(p.cheer_count)} &nbsp; 💬 {fmtCount(p.comment_count)}
+                        ❤️ {fmtCount(p.cheer_count)} &nbsp; 💬 {fmtCount(p.comment_count)}
                       </td>
 
                       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>

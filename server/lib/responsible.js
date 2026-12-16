@@ -43,12 +43,12 @@ function isVolumeBasedReward(action) {
   return /volume|units|shots|quantity|drinks_logged|ml_consumed/i.test(String(action));
 }
 
-// Occasionally attach a responsible-drinking nudge (not on every notification —
+// Occasionally attach a wellbeing nudge (not on every notification —
 // that would be noise). Returns a string or null.
 function maybeResponsibleNudge() {
   // ~1 in 12 surfaces a gentle reminder; tune as you like.
   if (Math.random() < 1 / 12) {
-    return 'Enjoy responsibly. Know your limits. 🥃';
+    return 'Take a break when you need one. The feed will still be here.';
   }
   return null;
 }

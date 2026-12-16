@@ -353,7 +353,7 @@ export default function PlaceProfileScreen({ navigation, route }) {
         </View>
         <EmptyState
           icon="cloud-offline-outline"
-          title={error === 'Not found.' ? 'This place is gone' : "Can't reach the bar"}
+          title={error === 'Not found.' ? 'This place is gone' : "Can't connect right now"}
           body={
             error === 'Not found.'
               ? 'It may have been removed. Try searching for it again.'

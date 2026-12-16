@@ -148,7 +148,7 @@ const FLOOR = [
   { test: /threat|violence/i,       priority: 'P1', message: 'Threat and violence reports stay at P1.' },
   { test: /underage|minor/i,        priority: 'P1', message: 'Under-age reports stay at P1.' },
   { test: /harassment|hate/i,       priority: 'P1', message: 'Harassment and hate reports stay at P1.' },
-  { test: /unsafe_drinking/i,       priority: 'P1', message: 'Unsafe-drinking reports stay at P1.' },
+  { test: /unsafe_drinking/i,       priority: 'P1', message: 'Unsafe-behaviour reports stay at P1.' },
 ];
 
 /** The rule this report's reason falls under, or null when it is freely triaged. */

@@ -231,7 +231,7 @@ export default function FeedScreen({ navigation }) {
               <View style={{ paddingVertical: 12 }}><PostSkeleton /></View>
             ) : data.length > 0 ? (
               <Text style={[type.caption, { color: t.textMuted, textAlign: 'center', paddingVertical: 26 }]}>
-                That's last call — you're all caught up.
+                That's everything — you're all caught up.
               </Text>
             ) : null
           }
@@ -243,7 +243,7 @@ export default function FeedScreen({ navigation }) {
             tab === 'following' ? (
               <EmptyState
                 icon="people-outline"
-                title="Your round is quiet"
+                title="Your feed is quiet"
                 body="Connect with a few people and their moments will land here."
                 actionLabel="Find people"
                 onAction={() => navigateByName(navigation, 'Explore')}

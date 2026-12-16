@@ -106,7 +106,7 @@ export default function EventsScreen({ navigation }) {
         <View style={{ flex: 1 }}>
           <Text style={[type.h1, { color: t.text }]}>Events</Text>
           <Text style={[type.caption, { color: t.textMuted, marginTop: 2 }]}>
-            Nights out, tastings, meetups
+            Nights out, supper clubs, meetups
           </Text>
         </View>
         <Bounce
@@ -156,7 +156,7 @@ export default function EventsScreen({ navigation }) {
             error ? (
               <EmptyState
                 icon="cloud-offline-outline"
-                title="Can't reach the bar"
+                title="Can't connect right now"
                 body={error}
                 actionLabel="Try again"
                 onAction={onRefresh}

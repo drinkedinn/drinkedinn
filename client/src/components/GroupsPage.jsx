@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { MOMENTS, DEFAULT_MOMENT } from '../lib/interests';
 
-const DRINK_TYPES = ['🥃','🍷','🍺','🍹','🍸','🥂','🍶','🧉'];
+const GROUP_EMOJI = MOMENTS.map(m => m.emoji);
 
 function GroupDetailPage({ groupId, onBack, t }) {
   const { user } = useAuth();
@@ -23,7 +24,7 @@ function GroupDetailPage({ groupId, onBack, t }) {
     if (!content.trim() || posting) return;
     setPosting(true);
     try {
-      const { data } = await api.post(`/groups/${groupId}/posts`, { content });
+      const { data } = await api.post(`/groups/${groupId}/posts`, { content, drink: DEFAULT_MOMENT });
       setGroup(g => ({ ...g, posts: [data, ...g.posts] }));
       setContent('');
     } finally { setPosting(false); }
@@ -78,7 +79,7 @@ function GroupDetailPage({ groupId, onBack, t }) {
           {content.trim() && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
               <button onClick={postInGroup} disabled={posting} style={{ background: 'linear-gradient(135deg,#f5a623,#ffcc5c)', border: 'none', borderRadius: 20, padding: '8px 20px', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
-                {posting ? '…' : 'Pour 🥃'}
+                {posting ? '…' : 'Post'}
               </button>
             </div>
           )}
@@ -113,7 +114,7 @@ export default function GroupsPage() {
   const [groups, setGroups] = useState([]);
   const [activeGroup, setActiveGroup] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [newGroup, setNewGroup] = useState({ name: '', description: '', drink_type: '🥃' });
+  const [newGroup, setNewGroup] = useState({ name: '', description: '', drink_type: DEFAULT_MOMENT });
   const [creating, setCreating] = useState(false);
 
   useEffect(() => { api.get('/groups').then(r => setGroups(r.data)).catch(() => {}); }, []);
@@ -124,7 +125,7 @@ export default function GroupsPage() {
     try {
       const { data } = await api.post('/groups', newGroup);
       setGroups(g => [{ ...data, member_count: 1, is_member: 1 }, ...g]);
-      setShowCreate(false); setNewGroup({ name: '', description: '', drink_type: '🥃' });
+      setShowCreate(false); setNewGroup({ name: '', description: '', drink_type: DEFAULT_MOMENT });
       setActiveGroup(data.id);
     } finally { setCreating(false); }
   };
@@ -136,7 +137,7 @@ export default function GroupsPage() {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <div style={{ fontWeight: 800, fontSize: 20, color: t.text }}>🍶 Drink Groups</div>
+        <div style={{ fontWeight: 800, fontSize: 20, color: t.text }}>👥 Groups</div>
         <button onClick={() => setShowCreate(true)} style={{ background: 'linear-gradient(135deg,#f5a623,#ffcc5c)', border: 'none', borderRadius: 20, padding: '10px 20px', color: '#fff', fontWeight: 700, cursor: 'pointer' }}>+ Create Group</button>
       </div>
 
@@ -167,11 +168,11 @@ export default function GroupsPage() {
               <button onClick={() => setShowCreate(false)} style={{ background: 'none', border: 'none', color: t.textMuted, fontSize: 20, cursor: 'pointer' }}>×</button>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {DRINK_TYPES.map(d => (
+              {GROUP_EMOJI.map(d => (
                 <button key={d} onClick={() => setNewGroup(g => ({ ...g, drink_type: d }))} style={{ fontSize: 22, background: newGroup.drink_type === d ? t.accentSoft : t.cardAlt, border: `2px solid ${newGroup.drink_type === d ? t.accent : t.border}`, borderRadius: 10, width: 44, height: 44, cursor: 'pointer' }}>{d}</button>
               ))}
             </div>
-            {[['Group Name *', 'name', 'e.g. Mumbai Whisky Society'], ['Description', 'description', 'What\'s this group about?']].map(([label, key, ph]) => (
+            {[['Group Name *', 'name', 'e.g. Mumbai Rooftop Society'], ['Description', 'description', 'What\'s this group about?']].map(([label, key, ph]) => (
               <div key={key} style={{ marginBottom: 14 }}>
                 <label style={{ fontSize: 12, color: t.textMuted, fontWeight: 600, display: 'block', marginBottom: 6 }}>{label}</label>
                 <input value={newGroup[key]} onChange={e => setNewGroup(g => ({ ...g, [key]: e.target.value }))} placeholder={ph}
@@ -180,7 +181,7 @@ export default function GroupsPage() {
               </div>
             ))}
             <button onClick={createGroup} disabled={!newGroup.name.trim() || creating} style={{ width: '100%', background: newGroup.name.trim() ? 'linear-gradient(135deg,#f5a623,#ffcc5c)' : t.cardAlt, border: 'none', borderRadius: 20, padding: 12, color: newGroup.name.trim() ? '#fff' : t.textMuted, fontWeight: 700, fontSize: 14, cursor: newGroup.name.trim() ? 'pointer' : 'not-allowed' }}>
-              {creating ? 'Creating…' : 'Create Group 🥃'}
+              {creating ? 'Creating…' : 'Create Group'}
             </button>
           </div>
         </div>

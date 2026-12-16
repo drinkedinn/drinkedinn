@@ -686,42 +686,41 @@ async function init() {
     || (typeof globalThis.WebSocketPair !== 'undefined');
 
   if (count === 0 && !skipSeed) {
-    const drinkSets = [
-      '{"🥃":85,"🍷":60,"🍺":90,"🍹":70}',
-      '{"🍹":95,"🥂":80,"🍸":70,"🥃":40}',
-      '{"🍷":95,"🥂":85,"🥃":50,"🍹":60}',
-      '{"🍺":95,"🥃":75,"🍹":40,"🍷":30}',
-      '{"🍸":90,"🍹":85,"🥂":70,"🍷":50}',
-      '{"🥃":90,"🥂":80,"🍷":70,"🍺":60}',
-    ];
-
+    // Every value below mirrors what production holds after
+    // scripts/remove-alcohol-content.js, so a fresh database looks like the live
+    // app rather than the retired whisky journal. Emoji are limited to the
+    // compose picker set (mobile/src/components/compose/DrinkPicker.js): a seeded
+    // row must never show something a real user could not pick. Post images are
+    // blank or reuse the place covers vetted in scripts/seed-places.js.
+    // Places themselves come from scripts/seed-places.js.
     const seedUsers = [
-      { name: 'Arjun Sharma',   email: 'arjun@demo.com',  pass: 'demo123', title: 'CFO @ Boring Corp | Chief Fun Officer @ Weekends',       avatar: 'https://i.pravatar.cc/150?img=51' },
-      { name: 'Priya Kapoor',   email: 'priya@demo.com',  pass: 'demo123', title: 'Head of Legal | Tequila Correspondent',                  avatar: 'https://i.pravatar.cc/150?img=47' },
-      { name: 'Meera Lakhani',  email: 'meera@demo.com',  pass: 'demo123', title: 'Director of Operations | Sommelier in Training',         avatar: 'https://i.pravatar.cc/150?img=32' },
-      { name: 'Dev Patel',      email: 'dev@demo.com',    pass: 'demo123', title: 'Senior Engineer | Craft Beer Analyst',                   avatar: 'https://i.pravatar.cc/150?img=59' },
-      { name: 'Sneha Rao',      email: 'sneha@demo.com',  pass: 'demo123', title: 'Product Manager | Gin & Tonic Devotee',                  avatar: 'https://i.pravatar.cc/150?img=25' },
-      { name: 'Vikram Tiwari',  email: 'vikram@demo.com', pass: 'demo123', title: 'CEO | Champagne Budget, Beer Reality',                   avatar: 'https://i.pravatar.cc/150?img=68' },
+      { name: 'Arjun Sharma',   email: 'arjun@demo.com',  pass: 'demo123', title: 'CFO @ Boring Corp | Chief Fun Officer @ Weekends', avatar: 'https://i.pravatar.cc/150?img=51' },
+      { name: 'Priya Kapoor',   email: 'priya@demo.com',  pass: 'demo123', title: "Head of Legal | Rooftop Correspondent", avatar: 'https://i.pravatar.cc/150?img=47' },
+      { name: 'Meera Lakhani',  email: 'meera@demo.com',  pass: 'demo123', title: "Director of Operations | Table-for-six Specialist", avatar: 'https://i.pravatar.cc/150?img=32' },
+      { name: 'Dev Patel',      email: 'dev@demo.com',    pass: 'demo123', title: "Senior Engineer | Street Food Analyst", avatar: 'https://i.pravatar.cc/150?img=59' },
+      { name: 'Sneha Rao',      email: 'sneha@demo.com',  pass: 'demo123', title: "Product Manager | Sunset Chaser", avatar: 'https://i.pravatar.cc/150?img=25' },
+      { name: 'Vikram Tiwari',  email: 'vikram@demo.com', pass: 'demo123', title: "CEO | Big Plans, Small Tables", avatar: 'https://i.pravatar.cc/150?img=68' },
     ];
 
     const userIds = [];
     for (let i = 0; i < seedUsers.length; i++) {
       const u = seedUsers[i];
       const hash = bcrypt.hashSync(u.pass, 10);
+      // drinks stays '{}': the taste profile it used to hold was retired.
       const { lastInsertRowid } = await run(
         'INSERT INTO users (name, email, password, title, avatar, drinks, onboarded) VALUES (?, ?, ?, ?, ?, ?, 1)',
-        [u.name, u.email, hash, u.title, u.avatar, drinkSets[i]]
+        [u.name, u.email, hash, u.title, u.avatar, '{}']
       );
       userIds.push(lastInsertRowid);
     }
 
     const seedPosts = [
-      { uid: userIds[0], content: "Just had the most insane whisky tasting in Shinjuku. 47-year-old Yamazaki.\n\nI've made better decisions in 2 hours of drinking than in 10 years of corporate meetings.\n\nReminder: Life is short. Order the good stuff. 🥃 #whisky #tokyo #lifeisshort #yamazaki", drink: '🥃', loc: '🇯🇵 Tokyo, Japan', img: 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=600&q=80' },
-      { uid: userIds[1], content: "3 things I've learned from tequila that no MBA could teach me:\n\n1. Always check the source (100% agave, no blends)\n2. The process matters more than the result\n3. Good company makes everything better\n\nCheers from Oaxaca 🌵 #tequila #oaxaca #lifelessons #travel", drink: '🍹', loc: '🇲🇽 Mexico City', img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80' },
-      { uid: userIds[2], content: "Spent a weekend in the vineyards of Bordeaux. No emails. No Slack. No synergy. Just wine, cheese, and actual human conversations.\n\nI forgot that trees exist. Highly recommend. #wine #bordeaux #digitaldetox #france", drink: '🍷', loc: '🇫🇷 Bordeaux, France', img: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=600&q=80' },
-      { uid: userIds[3], content: "Oktoberfest was peak human achievement. I have not debugged a single line of code in 5 days. My brain is running on pretzels and lager.\n\nThis is what work-life balance actually looks like. 🍺🥨 #oktoberfest #munich #craftbeer #nocode", drink: '🍺', loc: '🇩🇪 Munich, Germany', img: 'https://images.unsplash.com/photo-1567696153798-9111f9cd3d0d?w=600&q=80' },
-      { uid: userIds[4], content: "Rooftop sundowner in Bali with a gin & tonic that had 7 botanicals. My manager kept texting. I kept watching the sunset. 🌅\n\nGuess who won. #bali #ginandtonic #sundowner #rooftop #nowork", drink: '🍸', loc: '🇮🇩 Bali, Indonesia', img: 'https://images.unsplash.com/photo-1559827291-72ee739d0d9a?w=600&q=80' },
-      { uid: userIds[5], content: "Finally opened the 30-year Macallan I've been saving.\n\nPoured it for the team after we closed the deal. Not the business deal — the deal where we all agreed to stop pretending we enjoy networking events. 🥃✨ #macallan #whisky #nosmalltalk", drink: '🥃', loc: '📍 Mumbai, India', img: '' },
+      { uid: userIds[0], content: "Found the best seven-seat coffee counter in Shinjuku. One record player, one owner, no menu.\n\nI've had better conversations in 2 hours here than in 10 years of corporate meetings.\n\nReminder: Life is short. Sit at the counter. ✨ #tokyo #shinjuku #lifeisshort", drink: "☕", loc: "🇯🇵 Tokyo, Japan", img: '' },
+      { uid: userIds[1], content: "3 things I've learned from street food markets that no MBA could teach me:\n\n1. Always check the queue — locals know\n2. The process matters more than the result\n3. Good company makes everything better\n\nGreetings from Oaxaca 🌵 #streetfood #oaxaca #lifelessons #travel", drink: "🍽️", loc: "🇲🇽 Mexico City", img: '' },
+      { uid: userIds[2], content: "Spent a weekend in the countryside outside Bordeaux. No emails. No Slack. No synergy. Just long lunches, good cheese, and actual human conversations.\n\nI forgot that trees exist. Highly recommend. #bordeaux #digitaldetox #france", drink: "🍽️", loc: "🇫🇷 Bordeaux, France", img: '' },
+      { uid: userIds[3], content: "Five days in Munich and I have not debugged a single line of code. My brain is running on pretzels and long walks through the Englischer Garten.\n\nThis is what work-life balance actually looks like. 🥨 #munich #nocode #slowtravel", drink: "🧭", loc: "🇩🇪 Munich, Germany", img: '' },
+      { uid: userIds[4], content: "Rooftop sundowner in Bali. The sky did that thing where it turns four colours at once.\n\nMy manager kept texting. I kept watching the sunset. 🌅\n\nGuess who won. #bali #sundowner #rooftop #nowork", drink: "🌇", loc: "🇮🇩 Bali, Indonesia", img: '' },
+      { uid: userIds[5], content: "Finally got the table I have been trying to book for a year.\n\nTook the whole team after we closed the deal. Not the business deal — the deal where we all agreed to stop pretending we enjoy networking events. ✨ #mumbai #thetable #nosmalltalk", drink: "🍽️", loc: "📍 Mumbai, India", img: '' },
     ];
 
     const postIds = [];
@@ -741,16 +740,16 @@ async function init() {
       }
     }
 
-    const drinks = ['🥃', '🍺', '🍷', '🍹', '🍸', '🥂'];
+    const storyEmoji = ["🌇","☕","🍽️","🧭","🌙","🎉"];
     for (let i = 0; i < userIds.length; i++) {
-      await run('INSERT INTO stories (user_id, drink) VALUES (?, ?)', [userIds[i], drinks[i]]);
+      await run('INSERT INTO stories (user_id, drink) VALUES (?, ?)', [userIds[i], storyEmoji[i]]);
     }
 
     const seedEvents = [
-      [userIds[0], 'Supper Club',  '2026-05-10', 'Mumbai, India',    '🍽️'],
-      [userIds[1], 'Rooftop Sundowner',        '2026-05-17', 'Bangalore, India', '🌇'],
-      [userIds[2], 'Long Table Dinner',      '2026-05-24', 'Delhi, India',     '🍽️'],
-      [userIds[3], 'Street Food Fair',      '2026-06-07', 'Pune, India',      '🧺'],
+      [userIds[0], "Coffee Tasting Evening", '2026-05-10', 'Mumbai, India',    "☕"],
+      [userIds[1], "Rooftop Sundowner", '2026-05-17', 'Bangalore, India', "🌇"],
+      [userIds[2], "Cheese & Supper Night", '2026-05-24', 'Delhi, India',     "🍽️"],
+      [userIds[3], "Street Food Festival", '2026-06-07', 'Pune, India',      "🍽️"],
     ];
     const eventIds = [];
     for (const e of seedEvents) {
@@ -764,10 +763,10 @@ async function init() {
     }
 
     const seedGroups = [
-      ['Rooftop Finders 🌇', 'The best views in the city, one terrace at a time', '🌇', userIds[0]],
-      ['Mumbai Table 🍽️', 'The city finest eaters, meeting monthly', '🍽️', userIds[2]],
-      ['Live Music Hunters 🎸', 'Small venues, big nights', '🎸', userIds[3]],
-      ['Weekend Wanderers 🧭', 'New corners of the city, every Saturday', '🧭', userIds[4]],
+      ["Rooftop Society 🌇", "For people who plan an evening around the view", "🌇", userIds[0]],
+      ["Mumbai Table Circle 🍽️", "The city's best long lunches, meeting monthly", "🍽️", userIds[2]],
+      ["Coffee Geeks ☕", "Hand-brewed, old-school filter, the lot", "☕", userIds[3]],
+      ["Night Walkers 🌙", "Late streets, live music, nowhere to be", "🌙", userIds[4]],
     ];
     const groupIds = [];
     for (const g of seedGroups) {
@@ -785,46 +784,20 @@ async function init() {
       }
     }
 
-    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[0], userIds[0], 'Anyone tried the new Glenfarclas 25? Picked it up in Edinburgh last week — incredible sherry notes. 🥃', '🥃']);
-    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[0], userIds[5], 'Ardbeg Uigeadail is criminally underrated. Fight me.', '🥃']);
-    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[1], userIds[2], 'Bordeaux 2019 vintage report: exceptional. If you see a Pauillac from this year, buy it. #wine', '🍷']);
-    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[2], userIds[3], 'White Rhino from Brewbot Mumbai → absolutely crushes it for an Indian craft IPA. 9/10. 🍺', '🍺']);
-    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[3], userIds[4], 'Hugo Spritz recipe: Elderflower liqueur + Prosecco + soda + mint + lime. Summer in a glass. 🍸', '🍸']);
+    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[0], userIds[0], "Anyone been up to the terrace on Carter Road at sunset? Went last week — the light at 6:30 is unreal. 🌇", "🌇"]);
+    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[0], userIds[5], "The quiet rooftop behind the old post office is criminally underrated. Fight me.", "🌇"]);
+    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[1], userIds[2], "Bandra supper report: exceptional. If you see a table free at the corner place on Chapel Road, take it. #food", "🍽️"]);
+    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[2], userIds[3], "The new filter coffee spot in Matunga → absolutely crushes it. 9/10, and the steel tumbler is correct. ☕", "☕"]);
+    await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [groupIds[3], userIds[4], "Thursday live-music tip: the courtyard place in Lower Parel, 9pm, no cover. Summer in one evening. 🎶", "🎶"]);
 
-    const ratingData = [
-      [userIds[0], 'Yamazaki 18 Year', 'Suntory', 'Single Malt Whisky', 9.5, 'Dried fruits, coconut, vanilla', 'Rich sherry, plum jam, orange peel', 'Long, spiced, with gentle smoke', 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=300&q=60'],
-      [userIds[0], 'Macallan 30 Year', 'The Macallan', 'Single Malt Whisky', 9.8, 'Christmas cake, dark chocolate', 'Dried fruits, old oak, leather', 'Extraordinarily long, warm spice', ''],
-      [userIds[1], 'Don Julio 1942', 'Casa Don Julio', 'Tequila', 9.0, 'Agave, vanilla, caramel', 'Smooth, butterscotch, oak', 'Clean, warm, lingering vanilla', ''],
-      [userIds[2], 'Château Pétrus 2015', 'Pétrus', 'Red Wine', 9.7, 'Truffle, plum, violets', 'Velvety tannins, blackcurrant, iron', 'Infinite, silky, minerally', ''],
-      [userIds[3], 'Weihenstephaner Hefeweissbier', 'Weihenstephaner', 'Wheat Beer', 8.5, 'Banana, clove, fresh bread', 'Creamy, banana, mild spice', 'Refreshing, clean', ''],
-    ];
-    for (const r of ratingData) {
-      await run('INSERT INTO drink_ratings (user_id, drink_name, distillery, drink_type, rating, nose, palate, finish, image_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', r);
-    }
+    // drink_ratings, collection and bucket_list are not seeded: they belonged to
+    // the retired taste hub, production has purged them, and nothing reads them.
+    // Ratings, visits and saves now live in place_ratings / place_visits /
+    // saved_places, seeded by scripts/seed-places.js.
 
-    const collData = [
-      [userIds[0], 'Yamazaki 18', 'Suntory', '🥃 Single Malt', '2019', 9.5, 'Birthday gift. Waiting for a special occasion.'],
-      [userIds[0], 'Macallan 30', 'The Macallan', '🥃 Single Malt', '2015', 9.8, 'The crown jewel of my collection.'],
-      [userIds[5], 'Glenfarclas 25', 'Glenfarclas', '🥃 Single Malt', '2018', 9.2, 'Edinburgh airport find. Perfect sherry bomb.'],
-    ];
-    for (const c of collData) {
-      await run('INSERT INTO collection (user_id, name, distillery, drink_type, vintage, rating, notes) VALUES (?, ?, ?, ?, ?, ?, ?)', c);
-    }
-
-    const bucketData = [
-      [userIds[0], 'Pappy Van Winkle 23 Year', 0],
-      [userIds[0], 'Yamazaki 25 Year', 0],
-      [userIds[0], 'Macallan 50 Year', 0],
-      [userIds[0], 'Hibiki 30 Year', 1],
-      [userIds[0], 'Ardbeg Supernova', 1],
-    ];
-    for (const b of bucketData) {
-      await run('INSERT INTO bucket_list (user_id, drink_name, checked) VALUES (?, ?, ?)', b);
-    }
-
-    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been before this month", '🧭', '2026-05-31']);
-    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ['City Hopper', 'Share a moment from 3 different cities', '🌍', '2026-05-31']);
-    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ['Hidden Gems', 'Find 3 places nobody in your circle has been to yet', '💎', '2026-05-31']);
+    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been to before this month", "🧭", '2026-05-31']);
+    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["City Rooftop Tour", "Find a great view in 3 different neighbourhoods", "🌇", '2026-05-31']);
+    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Neighbourhood Explorer", "Discover 3 independent spots near you", "✨", '2026-05-31']);
 
     const challenges = await all('SELECT id FROM challenges');
     if (challenges.length > 0) {
@@ -836,9 +809,9 @@ async function init() {
       }
     }
 
-    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Hey Arjun! That Yamazaki post was incredible. Where can I find it in Mumbai?"]);
-    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[0], userIds[1], "Thanks Priya! Try Woodside Inn in Colaba — they stock it. A bit pricey but worth every rupee 🥃"]);
-    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Perfect! Also coming to the whisky tasting on the 10th — see you there!"]);
+    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Hey Arjun! That Shinjuku coffee counter post was incredible. Where is it exactly?"]);
+    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[0], userIds[1], "Thanks Priya! It's the seven-seater off Golden Gai — no sign, just a blue door. Go before 11am 🌇"]);
+    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Perfect! Also coming to the rooftop sundowner on the 10th — see you there!"]);
 
     console.log('✅ Database seeded with full demo data');
   }
@@ -847,7 +820,7 @@ async function init() {
   try {
     const evRow = await get('SELECT COUNT(*) as count FROM events');
     if ((evRow?.count || 0) === 0) {
-      for (const e of [[1,'Supper Club','2026-05-10','Mumbai, India','🍽️'],[2,'Rooftop Sundowner','2026-05-17','Bangalore, India','🍽️'],[3,'Long Table Dinner','2026-05-24','Delhi, India','🍽️'],[4,'Street Food Fair','2026-06-07','Pune, India','🍽️']]) {
+      for (const e of [[1, "Coffee Tasting Evening", '2026-05-10', 'Mumbai, India', "☕"], [2, "Rooftop Sundowner", '2026-05-17', 'Bangalore, India', "🌇"], [3, "Cheese & Supper Night", '2026-05-24', 'Delhi, India', "🍽️"], [4, "Street Food Festival", '2026-06-07', 'Pune, India', "🍽️"]]) {
         await run('INSERT INTO events (user_id, title, date, location, drink) VALUES (?, ?, ?, ?, ?)', e);
       }
     }
@@ -855,7 +828,7 @@ async function init() {
     const gcRow = await get('SELECT COUNT(*) as count FROM drink_groups');
     if ((gcRow?.count || 0) === 0) {
       const gids = [];
-      for (const g of [['Rooftop Finders 🌇', 'The best views in the city, one terrace at a time', '🌇', 1],['Mumbai Table 🍽️', 'The city finest eaters, meeting monthly', '🍽️', 3],['Live Music Hunters 🎸', 'Small venues, big nights', '🎸', 4],['Weekend Wanderers 🧭', 'New corners of the city, every Saturday', '🧭', 5]]) {
+      for (const g of [["Rooftop Society 🌇", "For people who plan an evening around the view", "🌇", 1], ["Mumbai Table Circle 🍽️", "The city's best long lunches, meeting monthly", "🍽️", 3], ["Coffee Geeks ☕", "Hand-brewed, old-school filter, the lot", "☕", 4], ["Night Walkers 🌙", "Late streets, live music, nowhere to be", "🌙", 5]]) {
         const { lastInsertRowid } = await run('INSERT INTO drink_groups (name, description, drink_type, created_by) VALUES (?, ?, ?, ?)', g);
         gids.push(lastInsertRowid);
       }
@@ -865,58 +838,36 @@ async function init() {
           try { await run('INSERT OR IGNORE INTO group_members (group_id, user_id, role) VALUES (?, ?, ?)', [gids[gi], uids[ui], ui === gi ? 'admin' : 'member']); } catch {}
         }
       }
-      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[0], 1, "Anyone tried the new Glenfarclas 25? Incredible sherry notes. 🥃", '🥃']);
-      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[1], 3, "Bordeaux 2019 vintage: exceptional. Buy any Pauillac you see. #wine", '🍷']);
-      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[2], 4, "White Rhino from Brewbot Mumbai — 9/10 for an Indian craft IPA 🍺", '🍺']);
-      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[3], 5, "Hugo Spritz recipe: Elderflower + Prosecco + mint + lime 🍸", '🍸']);
+      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[0], 1, "Anyone been up to the terrace on Carter Road at sunset? Went last week — the light at 6:30 is unreal. 🌇", "🌇"]);
+      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[1], 3, "Bandra supper report: exceptional. If you see a table free at the corner place on Chapel Road, take it. #food", "🍽️"]);
+      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[2], 4, "The new filter coffee spot in Matunga → absolutely crushes it. 9/10, and the steel tumbler is correct. ☕", "☕"]);
+      await run('INSERT INTO group_posts (group_id, user_id, content, drink) VALUES (?, ?, ?, ?)', [gids[3], 5, "Thursday live-music tip: the courtyard place in Lower Parel, 9pm, no cover. Summer in one evening. 🎶", "🎶"]);
     }
 
     const ccRow = await get('SELECT COUNT(*) as count FROM challenges');
     if ((ccRow?.count || 0) === 0) {
-      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been before", '🧭', '2026-05-31']);
-      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ['City Hopper', 'Share a moment from 3 different cities', '🌍', '2026-05-31']);
-      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ['Hidden Gems', 'Find 3 places nobody in your circle has been to yet', '💎', '2026-05-31']);
+      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been to before this month", "🧭", '2026-05-31']);
+      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["City Rooftop Tour", "Find a great view in 3 different neighbourhoods", "🌇", '2026-05-31']);
+      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Neighbourhood Explorer", "Discover 3 independent spots near you", "✨", '2026-05-31']);
     }
 
-    const rcRow = await get('SELECT COUNT(*) as count FROM drink_ratings');
-    if ((rcRow?.count || 0) === 0) {
-      await run('INSERT INTO drink_ratings (user_id, drink_name, distillery, drink_type, rating, nose, palate, finish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [1,'Yamazaki 18 Year','Suntory','Single Malt Whisky',9.5,'Dried fruits, coconut','Rich sherry, plum jam','Long, spiced']);
-      await run('INSERT INTO drink_ratings (user_id, drink_name, distillery, drink_type, rating, nose, palate, finish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [1,'Macallan 30 Year','The Macallan','Single Malt Whisky',9.8,'Christmas cake','Dried fruits, old oak','Extraordinarily long']);
-      await run('INSERT INTO drink_ratings (user_id, drink_name, distillery, drink_type, rating, nose, palate, finish) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', [2,'Don Julio 1942','Casa Don Julio','Tequila',9.0,'Agave, vanilla','Smooth, butterscotch','Clean, warm']);
-    }
-
-    const collcRow = await get('SELECT COUNT(*) as count FROM collection');
-    if ((collcRow?.count || 0) === 0) {
-      await run('INSERT INTO collection (user_id, name, distillery, drink_type, vintage, rating, notes) VALUES (?, ?, ?, ?, ?, ?, ?)', [1,'Yamazaki 18','Suntory','🥃 Single Malt','2019',9.5,'Birthday gift.']);
-      await run('INSERT INTO collection (user_id, name, distillery, drink_type, vintage, rating, notes) VALUES (?, ?, ?, ?, ?, ?, ?)', [1,'Macallan 30','The Macallan','🥃 Single Malt','2015',9.8,'Crown jewel of my collection.']);
-    }
-
-    const blcRow = await get('SELECT COUNT(*) as count FROM bucket_list');
-    if ((blcRow?.count || 0) === 0) {
-      await run('INSERT INTO bucket_list (user_id, drink_name, checked) VALUES (?, ?, ?)', [1,'Pappy Van Winkle 23 Year',0]);
-      await run('INSERT INTO bucket_list (user_id, drink_name, checked) VALUES (?, ?, ?)', [1,'Yamazaki 25 Year',0]);
-      await run('INSERT INTO bucket_list (user_id, drink_name, checked) VALUES (?, ?, ?)', [1,'Hibiki 30 Year',1]);
-      await run('INSERT INTO bucket_list (user_id, drink_name, checked) VALUES (?, ?, ?)', [1,'Ardbeg Supernova',1]);
-    }
+    // No re-seed for drink_ratings / collection / bucket_list. These blocks
+    // refilled the purged taste-hub tables with whisky rows on every Node start.
 
     const msgcRow = await get('SELECT COUNT(*) as count FROM messages');
     if ((msgcRow?.count || 0) === 0) {
-      await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [2,1,"Hey! That Yamazaki post was incredible. Where can I find it in Mumbai?"]);
-      await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [1,2,"Try Woodside Inn in Colaba — they stock it. Worth every rupee 🥃"]);
+      await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [2, 1, "Hey Arjun! That Shinjuku coffee counter post was incredible. Where is it exactly?"]);
+      await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [1, 2, "Thanks Priya! It's the seven-seater off Golden Gai — no sign, just a blue door. Go before 11am 🌇"]);
     }
 
-    // Mark all users onboarded with drinks
-    const users = await all('SELECT id, drinks FROM users');
-    const defaultDrinkSets = ['{"🥃":85,"🍷":60,"🍺":90,"🍹":70}','{"🍹":95,"🥂":80,"🍸":70,"🥃":40}','{"🍷":95,"🥂":85,"🥃":50,"🍹":60}','{"🍺":95,"🥃":75,"🍹":40,"🍷":30}','{"🍸":90,"🍹":85,"🥂":70,"🍷":50}','{"🥃":90,"🥂":80,"🍷":70,"🍺":60}'];
-    for (let i = 0; i < users.length; i++) {
-      const u = users[i];
-      const hasDrinks = u.drinks && u.drinks !== '{}';
-      if (hasDrinks) {
-        await run('UPDATE users SET onboarded = 1 WHERE id = ?', [u.id]);
-      } else {
-        await run('UPDATE users SET onboarded = 1, drinks = ? WHERE id = ?', [defaultDrinkSets[i % 6], u.id]);
-      }
-    }
+    // Removed: a one-off migration that ran on EVERY Node start. It marked every
+    // user onboarded and stamped an alcohol taste profile into users.drinks for
+    // anyone whose value was '{}' (undoing scripts/remove-alcohol-content.js).
+    // Forcing `onboarded` is the worse half: onboarding is where a new member
+    // gives their date of birth and accepts the terms, so any Node process on the
+    // production database (an old Vercel deployment, a local run with prod env)
+    // let half-signed-up members skip the age gate. Onboarding is finished only
+    // by the member now, the same as on the Worker, which never ran this.
 
     // Seed lat/lng for existing posts with known locations
     const locCoords = {
@@ -951,24 +902,25 @@ async function init() {
       const uids = (await all('SELECT id FROM users LIMIT 6')).map(u => u.id);
       const [u1, u2, u3, u4, u5, u6] = uids;
 
+      // Production ids 7-23, same text as scripts/remove-alcohol-content.js.
       const backchodiPosts = [
-        [u1, `Just submitted my Q3 performance review.\n\nKey achievements:\n✅ Found the rooftop with the best sunset in the city\n✅ Learned every barman's name at my local\n✅ Convinced my team that a 'walking meeting' should end somewhere with a view\n\nSeeking salary appraisal. DMs open. 🌇\n\n#performance #leadership #results #places`, '🥃', '📍 Mumbai, India', ''],
-        [u2, `Hot take: the best way to 'disrupt the industry' is to take the client somewhere with character instead of a beige meeting room.\n\nSuddenly everyone is 'aligned.' The deck 'makes sense.' The budget gets approved.\n\nI have 11 years of qualitative data. Will share it over dinner. 🌵\n\n#thoughtleadership #disruption #data`, '🍹', '🇲🇽 Mexico City', 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?w=600&q=80'],
-        [u4, `My startup pitch:\n\nAn app that replaces your Monday standup with one good question and a change of scenery.\n\nSame amount of actual work gets done. Team morale goes from 2/10 to 9/10. Burnout drops 100%.\n\nSeeking $2M seed. I already have 6 co-founders. We are all out at the same table right now. 🍽️\n\n#startup #funding #innovation #novc`, '🍺', '🇬🇧 London, UK', ''],
-        [u5, `Day 1 of my new morning routine:\n\nLost 2 clients. Missed a deadline. Got a parking ticket. Argued with the printer.\n\nDay 2: Back to the old routine.\n\nCorrelation is not causation. But it is suspicious. 🧭\n\n#habits #routine #productivity`, '🍸', '📍 Bangalore, India', ''],
-        [u6, `CEO update:\n\nQ1 goals were:\n1. Scale the product ✅\n2. Grow the team ✅\n3. Drink less ❌\n\n2 out of 3 ain't bad. Investors are very excited about our vision. Board dinner is at a wine bar. Progress. 🥂\n\n#leadership #transparency #vision`, '🥂', '🇫🇷 Paris, France', 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=600&q=80'],
-        [u1, `My therapist asked what makes me feel at peace.\n\nI showed her a photo of the rooftop I go to when the week has been too long.\n\nShe asked where it was.\n\nI have made a convert. 🌇\n\n#therapy #places #peace`, '🥃', '📍 Mumbai, India', ''],
-        [u2, `Unpopular opinion:\n\n'Networking events' would have 400% better ROI if they served good tequila instead of warm chardonnay in plastic cups.\n\nI have slides. I have data. I have receipts from 47 networking events.\n\nPing me. Let's disrupt the industry. 🌵\n\n#networking #thoughtleadership #tequila`, '🍹', '📍 Delhi, India', ''],
-        [u4, `Bought a ₹40,000 Japanese chef's knife.\n\nImmediately used it to cut limes for gin & tonics.\n\nNo regrets. Zero. The knife understands its true calling. It has never been happier.\n\nThis is what finding purpose looks like. 🍸\n\n#japaneseknife #priorities #gin #invest`, '🍸', '📍 Pune, India', ''],
-        [u5, `My 5-year plan:\n\nYear 1: Rosé\nYear 2: Rosé but in nicer places\nYear 3: Rosé in places that have a view\nYear 4: Be known for having good rosé taste\nYear 5: Write a LinkedIn post about my rosé journey\n\nCurrently on Year 3. Absolutely crushing it. 🥂\n\n#goals #planning #rosé #vision`, '🥂', '🇬🇷 Santorini, Greece', 'https://images.unsplash.com/photo-1560148271-8b4d7df01c06?w=600&q=80'],
-        [u3, `Types of wine person:\n\nA) Actually knows wine\nB) Pretends to know wine\nC) Just really likes wine and doesn't care about A or B\n\nI am C. I have been C for 12 years. I will die C.\n\nC is the best type. Find yourself a C. Be the C.\n\n🍷\n\n#wine #bordeaux #authentic #nosommelier`, '🍷', '🇫🇷 Bordeaux, France', ''],
-        [u1, `Life hack nobody asked for:\n\nReplace 'synergy' with 'drinks' in any corporate email and re-read it.\n\n"Let's create some synergy" → "Let's create some drinks"\n"We need synergy across teams" → "We need drinks across teams"\n"Our synergy is off the charts" → absolute poetry\n\nYou're welcome. 🥃\n\n#productivity #corporate #synergy #lifehack`, '🥃', '📍 Mumbai, India', ''],
-        [u2, `Just learned the actual difference between mezcal and tequila.\n\nI have been ordering the wrong one for 6 years.\n\nThis is the single most valuable piece of knowledge I have acquired in my entire 14-year career. My MBA has nothing on this moment.\n\n🌵 #mezcal #tequila #learning #nevertooolate`, '🍹', '🇲🇽 Oaxaca, Mexico', 'https://images.unsplash.com/photo-1536935338788-846bb9981813?w=600&q=80'],
-        [u4, `Wrote 400 lines of code. Deployed to prod. Everything worked on first try.\n\nClosed laptop.\n\nOpened a cold craft IPA.\n\nIn exactly that order.\n\nThis is what peak developer performance looks like. Nobody talks about this in engineering bootcamps. 🍺\n\n#coding #craftbeer #developer #peakperformance`, '🍺', '📍 Hyderabad, India', ''],
-        [u6, `Asked ChatGPT what pairs well with a 25-year Scotch.\n\nIt said: "Perhaps a good book and a fireplace."\n\nI closed the tab. Called Arjun. We figured it out ourselves.\n\nAI has limits. Friends with good taste do not. 🥃\n\n#whisky #ai #friendship #scotch`, '🥃', '📍 Mumbai, India', ''],
-        [u3, `The 5 stages of wine tasting:\n\n1. "I'm definitely getting dark fruits"\n2. "Actually... is that leather?"\n3. "I'm getting pencil shavings. Is anyone else getting pencil shavings?"\n4. "I think this is the greatest thing I've ever tasted"\n5. "Can I have more please"\n\nRepeat until enlightened. 🍷\n\n#winetasting #sommelier #france #wine`, '🍷', '🇮🇹 Tuscany, Italy', 'https://images.unsplash.com/photo-1474722883778-792e7990302f?w=600&q=80'],
-        [u5, `Convinced my entire team that our Friday wrap-up is better somewhere with a terrace.\n\nWe are now 45 minutes into a heated debate about whether pineapple belongs on a pizza.\n\nAll the work got done first. Morale is the highest it has ever been.\n\nBest. Friday. Ever. 🍍\n\n#teamwork #friday #pineapple`, '🍹', '📍 Goa, India', 'https://images.unsplash.com/photo-1609345265499-2133bbeb6ce5?w=600&q=80'],
-        [u6, `Honest out-of-office reply I want to send:\n\n"I am on leave. I am at a rooftop bar in Lisbon. There is excellent wine. There is a view of the Tagus river. I am not checking email. I am not 'looping back'. I am not 'circling'. I am DRINKING.\n\nReturn date: When the wine runs out.\n\nUrgent matters: Still not my problem."\n\n🥂✈️ #pto #outofoffice #lisbon #wine #nosynergy`, '🥂', '🇵🇹 Lisbon, Portugal', 'https://images.unsplash.com/photo-1555881400-74d7acaacd8b?w=600&q=80'],
+        [u1, "Just submitted my Q3 performance review.\n\nKey achievements:\n✅ Found the rooftop with the best sunset in the city\n✅ Learned every barista's name at my local\n✅ Convinced my team that a 'walking meeting' should end somewhere with a view\n\nSeeking salary appraisal. DMs open. 🌇\n\n#performance #leadership #results #places", "🌇", "📍 Mumbai, India", ""],
+        [u2, "Hot take: the best way to 'disrupt the industry' is to take the client somewhere with character instead of a beige meeting room.\n\nSuddenly everyone is 'aligned.' The deck 'makes sense.' The budget gets approved.\n\nI have 11 years of qualitative data. Will share it over dinner. 🌵\n\n#thoughtleadership #disruption #data", "🧭", "🇲🇽 Mexico City", ""],
+        [u4, "My startup pitch:\n\nAn app that replaces your Monday standup with one good question and a change of scenery.\n\nSame amount of actual work gets done. Team morale goes from 2/10 to 9/10. Burnout drops 100%.\n\nSeeking $2M seed. I already have 6 co-founders. We are all out at the same table right now. 🍽️\n\n#startup #funding #innovation #novc", "🍽️", "🇬🇧 London, UK", ""],
+        [u5, "Day 1 of my new rule: no laptops at dinner.\n\nLost 2 arguments. Missed a 'quick sync'. Got asked if I was okay three times.\n\nDay 2: best evening I have had in months. The rule stays. 📵\n\n#boundaries #bangalore #noscreens", "🌙", "📍 Bangalore, India", ""],
+        [u6, "CEO update:\n\nQ1 goals were:\n1. Scale the product ✅\n2. Grow the team ✅\n3. Log off before 8pm ❌\n\n2 out of 3 ain't bad. Investors are very excited about our vision. Board dinner is somewhere with a view. Progress. ✨\n\n#leadership #transparency #vision", "🌇", "🇫🇷 Paris, France", ""],
+        [u1, "My therapist asked what makes me feel at peace.\n\nI showed her a photo of the corner table at my local — 7pm, nobody in a hurry, the good light.\n\nShe said that is considered a healthy answer. ✨\n\n#mentalhealth #localspot", "☕", "📍 Mumbai, India", ""],
+        [u2, "Unpopular opinion:\n\n'Networking events' would have 400% better ROI if they were held somewhere with actual character instead of a beige ballroom with lukewarm coffee in plastic cups.\n\nI have slides. I have data. I have receipts from 47 networking events.\n\nPing me. Let's disrupt the industry. 🌵\n\n#networking #thoughtleadership", "👥", "📍 Delhi, India", ""],
+        [u4, "Bought a ₹40,000 Japanese chef's knife.\n\nImmediately used it to cut limes for a round of fresh lemonade.\n\nNo regrets. Zero. The knife understands its true calling. It has never been happier.\n\nThis is what finding purpose looks like. 🍽️\n\n#japaneseknife #priorities #invest", "🍽️", "📍 Pune, India", ""],
+        [u5, "My 5-year plan:\n\nYear 1: Find the view\nYear 2: The view, but in nicer places\nYear 3: Places where the view is the whole point\nYear 4: Be known for having good taste in views\nYear 5: Write a LinkedIn post about my view journey\n\nCurrently on Year 3. Absolutely crushing it. 🌇\n\n#goals #planning #vision", "🌇", "🇬🇷 Santorini, Greece", "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=600&q=80"],
+        [u3, "Types of restaurant person:\n\nA) Actually knows food\nB) Pretends to know food\nC) Just really likes eating and doesn't care about A or B\n\nI am C. I have been C for 12 years. I will die C.\n\nC is the best type. Find yourself a C. Be the C.\n\n🍽️\n\n#food #bordeaux #authentic", "🍽️", "🇫🇷 Bordeaux, France", ""],
+        [u1, "Life hack nobody asked for:\n\nReplace 'synergy' with 'dinner' in any corporate email and re-read it.\n\n\"Let's create some synergy\" → \"Let's create some dinner\"\n\"We need synergy across teams\" → \"We need dinner across teams\"\n\"Our synergy is off the charts\" → absolute poetry\n\nYou're welcome. ✨\n\n#productivity #corporate #synergy #lifehack", "✨", "📍 Mumbai, India", ""],
+        [u2, "Just learned the actual difference between a tlayuda and a memela.\n\nI have been ordering the wrong one for 6 years.\n\nThis is the single most valuable piece of knowledge I have acquired in my entire 14-year career. My MBA has nothing on this moment.\n\n🌵 #oaxaca #streetfood #learning #nevertoolate", "🍽️", "🇲🇽 Oaxaca, Mexico", ""],
+        [u4, "Wrote 400 lines of code. Deployed to prod. Everything worked on first try.\n\nClosed laptop.\n\nWalked to the biryani place.\n\nIn exactly that order.\n\nThis is what peak developer performance looks like. Nobody talks about this in engineering bootcamps. 🍽️\n\n#coding #biryani #developer #peakperformance", "🍽️", "📍 Hyderabad, India", ""],
+        [u6, "Asked ChatGPT where to take someone who has had a hard week.\n\nIt said: \"Perhaps a good book and a fireplace.\"\n\nI closed the tab. Called Arjun. We figured it out ourselves.\n\nAI has limits. Friends with good taste do not. 👥\n\n#ai #friendship #mumbai", "👥", "📍 Mumbai, India", ""],
+        [u3, "The 5 stages of ordering at a trattoria with no menu:\n\n1. \"I'm definitely getting something with tomatoes\"\n2. \"Actually... is that rabbit?\"\n3. \"I'm getting pecorino. Is anyone else getting pecorino?\"\n4. \"I think this is the greatest thing I've ever tasted\"\n5. \"Can I have more please\"\n\nRepeat until enlightened. 🍽️\n\n#tuscany #trattoria #italy #food", "🍽️", "🇮🇹 Tuscany, Italy", ""],
+        [u5, "Convinced my entire team that our Friday wrap-up is better somewhere with a terrace.\n\nWe are now 45 minutes into a heated debate about whether pineapple belongs on a pizza.\n\nAll the work got done first. Morale is the highest it has ever been.\n\nBest. Friday. Ever. 🍍\n\n#teamwork #friday #pineapple", "🎉", "📍 Goa, India", "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=600&q=80"],
+        [u6, "Honest out-of-office reply I want to send:\n\n\"I am on leave. I am on a rooftop in Lisbon. The food is excellent. There is a view of the Tagus. I am not checking email. I am not 'looping back'. I am not 'circling'.\n\nReturn date: when the view gets boring.\n\nUrgent matters: still not my problem.\"\n\n🌇✈️ #pto #outofoffice #lisbon #nosynergy", "🌇", "🇵🇹 Lisbon, Portugal", "https://images.unsplash.com/photo-1585208798174-6cedd86e019a?w=600&q=80"],
       ];
 
       for (const [uid, content, drink, loc, img] of backchodiPosts) {

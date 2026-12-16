@@ -7,7 +7,7 @@
 //   - never notify a user about their own action
 //   - respect per-type preferences (notification_prefs)
 //   - in-app notifications are always recorded; PUSH is throttled (quiet hours + daily cap)
-//   - duplicate events are BATCHED, not spammed ("X and N others cheered your pour")
+//   - duplicate events are BATCHED, not spammed ("X and N others cheered your moment")
 
 const db = require('../db');
 const { pushToUser } = require('./push');
@@ -41,14 +41,14 @@ async function prefAllows(recipientId, type) {
 function pushCopy(type, actorName, count) {
   const others = count > 1 ? ` and ${count - 1} other${count > 2 ? 's' : ''}` : '';
   switch (type) {
-    case 'cheer':     return { title: 'New cheers 🥂', body: `${actorName}${others} cheered your pour` };
-    case 'repour':    return { title: 'Repour 🔁', body: `${actorName} repoured your pour` };
-    case 'comment':   return { title: 'New comment 💬', body: `${actorName} commented on your pour` };
+    case 'cheer':     return { title: 'New cheers ❤️', body: `${actorName}${others} cheered your moment` };
+    case 'repour':    return { title: 'Reshared 🔁', body: `${actorName} reshared your moment` };
+    case 'comment':   return { title: 'New comment 💬', body: `${actorName} commented on your moment` };
     case 'reply':     return { title: 'New reply 💬', body: `${actorName} replied to you` };
     case 'connect':
     case 'follow':    return { title: 'New connection 🤝', body: `${actorName} connected with you` };
     case 'mention':   return { title: 'You were mentioned', body: `${actorName} mentioned you` };
-    case 'potd':      return { title: 'Pour of the Day! 🏆', body: 'Your pour was featured' };
+    case 'potd':      return { title: 'Moment of the Day! 🏆', body: 'Your moment was featured' };
     case 'challenge': return { title: 'Challenge update', body: 'There’s news in your challenge' };
     default:          return { title: 'DrinkedInn', body: 'You have an update' };
   }

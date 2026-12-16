@@ -11,7 +11,7 @@ const fmtTime = iso => {
   return `${Math.floor(diff / 86400)}d`;
 };
 
-const typeInfo = { cheer: { icon: '🍺', verb: 'cheered your pour' }, comment: { icon: '💬', verb: 'commented on your pour' }, connect: { icon: '🤝', verb: 'connected with you' } };
+const typeInfo = { cheer: { icon: '❤️', verb: 'cheered your post' }, comment: { icon: '💬', verb: 'commented on your post' }, connect: { icon: '🤝', verb: 'connected with you' } };
 
 export function NotificationBell() {
   const { t } = useTheme();
@@ -68,7 +68,7 @@ export function NotificationBell() {
         }}>
           <div style={{ padding: '14px 16px', borderBottom: `1px solid ${t.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontWeight: 700, fontSize: 15, color: t.text }}>Notifications</span>
-            <span style={{ fontSize: 12, color: t.textMuted }}>All caught up 🥃</span>
+            <span style={{ fontSize: 12, color: t.textMuted }}>All caught up ✨</span>
           </div>
 
           <div style={{ maxHeight: 380, overflowY: 'auto' }}>
@@ -78,7 +78,7 @@ export function NotificationBell() {
                 <div>No notifications yet</div>
               </div>
             ) : notes.map(n => {
-              const info = typeInfo[n.type] || { icon: '🍺', verb: 'interacted with you' };
+              const info = typeInfo[n.type] || { icon: '🔔', verb: 'interacted with you' };
               return (
                 <div key={n.id} style={{
                   display: 'flex', gap: 12, padding: '12px 16px',

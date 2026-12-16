@@ -7,6 +7,7 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../safety/reportCatalog';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../ui';
@@ -16,6 +17,7 @@ const REASONS = [
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -31,7 +33,7 @@ export default function useGroupPostActions({ onRemoved } = {}) {
           target_id: post.id,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toast?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }

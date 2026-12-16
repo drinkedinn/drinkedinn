@@ -143,7 +143,7 @@ export default function CreatePostScreen({ navigation }) {
 
   const addPhoto = () => {
     if (image) { setImage(null); return; }
-    Alert.alert('Add a photo', 'Show us the glass.', [
+    Alert.alert('Add a photo', 'Show us the moment.', [
       { text: 'Take photo', onPress: () => pickImage(true) },
       { text: 'Choose from library', onPress: () => pickImage(false) },
       { text: 'Cancel', style: 'cancel' },

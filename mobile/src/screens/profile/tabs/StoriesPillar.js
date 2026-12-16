@@ -7,7 +7,7 @@
 //     (server/routes/stories.js), so the client filters by author and nothing
 //     else. Tapping one opens the existing full-screen viewer.
 //   • Highlights — moments with a photo from the last 90 days, ordered by how
-//     many people raised a glass to them. This is the "past highlights" strip:
+//     many people cheered them. This is the "past highlights" strip:
 //     the nights that stuck, not a second copy of the grid.
 //
 // Stories carry a drink glyph rather than an image (the stories table has no
@@ -256,7 +256,7 @@ export default function StoriesPillar({
         <View>
           <SectionHeading
             title="Highlights"
-            caption="The last 90 days, by the ones people raised a glass to"
+            caption="The last 90 days, by the ones people cheered most"
           />
           <ScrollView
             horizontal

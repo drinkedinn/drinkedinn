@@ -22,6 +22,7 @@ import {
   Alert,
 } from 'react-native';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -103,6 +104,7 @@ const REPORT_REASONS = [
   { key: 'spam', label: 'Spam or scam' },
   { key: 'impersonation', label: 'Impersonation' },
   { key: 'inappropriate', label: 'Inappropriate profile' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -215,7 +217,7 @@ export default function InviteScreen({ navigation }) {
           target_id: leader.id,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toast?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }
@@ -342,7 +344,7 @@ export default function InviteScreen({ navigation }) {
             Top hosts
           </Text>
           <Text style={[type.caption, { color: t.textMuted, marginTop: 4 }]}>
-            Members who've brought the most people to the bar.
+            Members who've brought the most people in.
           </Text>
         </View>
 

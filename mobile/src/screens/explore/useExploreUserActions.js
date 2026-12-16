@@ -16,6 +16,7 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import track from '../../lib/track';
 
 const REASONS = [
@@ -24,6 +25,7 @@ const REASONS = [
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Inappropriate profile' },
   { key: 'underage', label: 'Appears to be under age' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -50,7 +52,7 @@ export default function useExploreUserActions({ onBlocked } = {}) {
           reason,
         });
         track('report_submitted', { surface: 'explore', target_type: 'user' });
-        toastRef.current?.show('Reported. Our team will review it.', 'success');
+        toastRef.current?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toastRef.current?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }

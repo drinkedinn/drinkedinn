@@ -59,7 +59,7 @@ export default function PostDetail({ post, canRemove, onRemove, onClose }) {
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           {post.drink ? <Badge label={plainPreview(post.drink, 18)} color={C.amber} bg={C.amber + '22'} /> : null}
-          <Badge label={`🥂 ${fmtCount(post.cheer_count)}`} color={C.green} bg={C.green + '22'} />
+          <Badge label={`❤️ ${fmtCount(post.cheer_count)}`} color={C.green} bg={C.green + '22'} />
           <Badge label={`💬 ${fmtCount(post.comment_count)}`} color={C.accentHi} bg={C.accent + '22'} />
           {reports != null && reports > 0
             ? <Badge label={`🚩 ${fmtCount(reports)}`} color={C.red} bg={C.red + '22'} />

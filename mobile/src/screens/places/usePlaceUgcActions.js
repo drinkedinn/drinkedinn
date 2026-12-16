@@ -15,6 +15,7 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import { track } from '../../lib/track';
 
 // Mirrors src/hooks/usePostActions.js so the moderation queue sees one
@@ -24,6 +25,7 @@ const STORY_REASONS = [
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -35,6 +37,7 @@ const PLACE_REASONS = [
   { key: 'place_closed', label: 'Permanently closed' },
   { key: 'place_not_real', label: 'Not a real place' },
   { key: 'inappropriate', label: 'Offensive or inappropriate' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -59,7 +62,7 @@ export default function usePlaceUgcActions({ onStoryRemoved, onAuthorBlocked } =
           target_id: targetId,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
         track('places_report', { target: targetType });
       } catch (e) {
         toast?.show(e?.safeMessage || 'Could not send that report.', 'error');

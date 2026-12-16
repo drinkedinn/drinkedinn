@@ -22,6 +22,7 @@ import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/ui';
 import { showReportSheet } from '../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../components/safety/reportCatalog';
 import { track } from '../lib/track';
 
 const COMMENT_REASONS = [
@@ -29,6 +30,7 @@ const COMMENT_REASONS = [
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
   { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -55,7 +57,7 @@ export default function useCommentActions({ onAuthorBlocked } = {}) {
           target_id: comment.id,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
         track('comment_report', { reason });
       } catch (e) {
         toast?.show(e?.safeMessage || 'Could not send that report.', 'error');

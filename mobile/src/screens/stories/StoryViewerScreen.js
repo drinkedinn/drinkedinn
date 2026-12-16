@@ -33,6 +33,7 @@ import { markSeen } from '../../components/stories/seenStore';
 import { tap as tapHaptic } from '../../ui/haptics';
 import track from '../../lib/track';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, isChildSafetyReason, reportSentMessage } from '../../components/safety/reportCatalog';
 
 const STORY_MS = 5000;
 
@@ -239,6 +240,7 @@ export default function StoryViewerScreen({ navigation, route }) {
               { key: 'harassment',      label: 'Harassment or hate' },
               { key: 'spam',            label: 'Spam or scam' },
               { key: 'inappropriate',   label: 'Sexual or violent content' },
+              CHILD_SAFETY_REASON,
               { key: 'other',           label: 'Something else' },
             ],
           });
@@ -267,9 +269,13 @@ export default function StoryViewerScreen({ navigation, route }) {
       await api.post('/reports', {
         target_type: 'user',
         target_id: currentStory.user_id,
-        reason: `story:${currentStory.id}:${reason}`,
+        // A child-safety report must START with "csae" for the server to raise
+        // it to P0, so its key leads instead of the story prefix.
+        reason: isChildSafetyReason(reason)
+          ? `${reason}:story:${currentStory.id}`
+          : `story:${currentStory.id}:${reason}`,
       });
-      toast?.show('Reported. Our team will review it.', 'success');
+      toast?.show(reportSentMessage(reason), 'success');
     } catch (e) {
       // Do not surface the raw error — a 404 could otherwise leak that the
       // author already blocked this viewer.

@@ -341,7 +341,7 @@ export default function ExploreScreen({ navigation }) {
       case 'people':
         return (
           <View style={{ marginBottom: 22 }}>
-            <SectionHeader title="People to follow" subtitle="Faces worth a first round" />
+            <SectionHeader title="People to follow" subtitle="Faces worth meeting" />
             {item.items.map((person) => (
               <PersonRowWithActions
                 key={String(person.id)}
@@ -460,7 +460,7 @@ export default function ExploreScreen({ navigation }) {
             searching || results === null ? null : (
               <EmptyState
                 icon="search-outline"
-                title={`No ${tab === 'people' ? 'people' : 'pours'} for “${term}”`}
+                title={`No ${tab === 'people' ? 'people' : 'moments'} for “${term}”`}
                 body="Try another name, a place, or a tag."
               />
             )
@@ -468,7 +468,7 @@ export default function ExploreScreen({ navigation }) {
             <EmptyState
               icon="cloud-offline-outline"
               title="Explore didn't load"
-              body={error || 'Something went wrong on the way to the bar.'}
+              body={error || 'Something went wrong on our end. Try again shortly.'}
               actionLabel="Try again"
               onAction={retry}
             />

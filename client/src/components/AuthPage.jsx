@@ -26,7 +26,7 @@ export default function AuthPage() {
         ? { email: form.email, password: form.password }
         : form;
       const { data } = await api.post(tab === 'login' ? '/auth/login' : '/auth/register', payload);
-      login(data.token, data.user);
+      await login(data.token, data.user);
     } catch (err) {
       setError(err.response?.data?.error || 'Something went wrong');
     } finally { setLoading(false); }
@@ -43,11 +43,11 @@ export default function AuthPage() {
     />
   );
 
-  const particles = ['🥃','🍷','🍺','🥂','🍸','🍹','🥃','🍷','🍺','🥂'];
+  const particles = ['✨','🌇','🍽️','🎶','👥','🧭','☕','🌙','🎉','🏖️'];
 
   return (
     <div style={{ minHeight: '100vh', background: `radial-gradient(ellipse at 50% 100%, ${t.accent}15 0%, ${t.bg} 65%)`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 20, transition: 'background 0.3s', position: 'relative', overflow: 'hidden' }}>
-      {/* Floating 3D drink emojis */}
+      {/* Floating moment emojis */}
       {particles.map((e, i) => (
         <div key={i} style={{
           position: 'absolute',
@@ -104,7 +104,7 @@ export default function AuthPage() {
               {inp('date_of_birth', 'Date of birth', 'date')}
             </>
           )}
-          {tab === 'register' && inp('title', 'Your Title (e.g. VP of Vibes 🥂)')}
+          {tab === 'register' && inp('title', 'Your Title (e.g. VP of Vibes ✨)')}
 
           {tab === 'login' && (
             <div style={{ textAlign: 'right', marginTop: -4, marginBottom: 14 }}>
@@ -135,7 +135,7 @@ export default function AuthPage() {
         </form>
       </div>
 
-      <p style={{ marginTop: 24, color: t.textFaint, fontSize: 12 }}>No business talk. No synergy. Just good drinks. 🚫💼</p>
+      <p style={{ marginTop: 24, color: t.textFaint, fontSize: 12 }}>No business talk. No synergy. Just good company. 🚫💼</p>
     </div>
   );
 }

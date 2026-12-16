@@ -29,7 +29,7 @@ router.get('/', auth, async (req, res) => {
 router.post('/', auth, async (req, res) => {
   const { drink } = req.body;
   try {
-    const { lastInsertRowid } = await db.run('INSERT INTO stories (user_id, drink) VALUES (?, ?)', [req.user.id, drink || '🍹']);
+    const { lastInsertRowid } = await db.run('INSERT INTO stories (user_id, drink) VALUES (?, ?)', [req.user.id, drink || '✨']);
     const story = await db.get('SELECT s.*, u.name, u.avatar FROM stories s JOIN users u ON s.user_id = u.id WHERE s.id = ?', [lastInsertRowid]);
     res.json(story);
   } catch (err) {

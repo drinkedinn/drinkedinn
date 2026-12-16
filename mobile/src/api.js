@@ -17,14 +17,11 @@ import secureStore from './lib/secureStore';
 
 // The API host.
 //
-// www.drinkedinn.com is STILL the old Vercel deployment: it answers /api/places
-// with text/html (the SPA fallback) and its /api/health has no `runtime` field,
-// so it predates the Cloudflare migration and every endpoint added since.
-// Pointing the app there meant Places, Memories, Trips, the interests step and
-// the whole Admin OS returned "not found" — nothing was wrong with the client.
-//
-// Until the custom domain is cut over to the Worker, target the Worker
-// directly. EXPO_PUBLIC_API_ORIGIN overrides this for local work.
+// www.drinkedinn.com (app and /api) is served by the Cloudflare Worker:
+// verified 16 Dec 2026, /api/health reports "runtime":"workers" with no
+// x-vercel-id. Only the bare domain still passes through Vercel, which
+// redirects to www — and a redirect drops the Authorization header, so the
+// app must always use www. EXPO_PUBLIC_API_ORIGIN overrides this for local work.
 export const ORIGIN =
   process.env.EXPO_PUBLIC_API_ORIGIN || 'https://www.drinkedinn.com';
 export const BASE = `${ORIGIN}/api`;
@@ -75,7 +72,7 @@ function safeMessage(err) {
   if (status === 404) return 'Not found.';
   if (status === 409) return serverMsg || 'That already exists.';
   if (status === 429) return 'Too many attempts. Try again in a few minutes.';
-  if (status >= 500) return 'The bar is having a moment. Try again shortly.';
+  if (status >= 500) return 'Something went wrong on our side. Try again shortly.';
   if (err.code === 'ECONNABORTED') return 'That took too long. Check your connection.';
   if (!err.response) return 'No connection. Check your network.';
   return typeof serverMsg === 'string' ? serverMsg : 'Something went wrong.';

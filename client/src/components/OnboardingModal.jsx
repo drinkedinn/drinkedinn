@@ -2,27 +2,23 @@ import { useState, useRef } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { INTERESTS, MIN_INTERESTS, parseInterests } from '../lib/interests';
 
-const DRINKS = [
-  { emoji: '🥃', name: 'Whisky' },
-  { emoji: '🍷', name: 'Wine' },
-  { emoji: '🍺', name: 'Beer' },
-  { emoji: '🍹', name: 'Cocktails' },
-  { emoji: '🍸', name: 'Gin' },
-  { emoji: '🥂', name: 'Champagne' },
-  { emoji: '🍶', name: 'Sake' },
-  { emoji: '🧉', name: 'Mate' },
-];
 
 export default function OnboardingModal({ onDone }) {
   const { user, refreshUser } = useAuth();
   const { t } = useTheme();
-  const [step, setStep] = useState(1); // 1=welcome, 2=profile, 3=drinks
+  const [step, setStep] = useState(1); // 1=welcome, 2=profile, 3=interests
   const [name, setName] = useState(user?.name || '');
-  const [title, setTitle] = useState(user?.title === 'DrinkedInn Member 🥃' ? '' : (user?.title || ''));
-  const [bio, setBio] = useState('');
+  // Both defaults read as "no title yet". The 🥃 one was the registration
+  // fallback before the rebrand, and some members still have it stored.
+  const [title, setTitle] = useState(
+    ['DrinkedInn Member', 'DrinkedInn Member 🥃'].includes(user?.title) ? '' : (user?.title || '')
+  );
+  const [bio, setBio] = useState(user?.bio || '');
+  const [error, setError] = useState('');
   const [avatar, setAvatar] = useState(user?.avatar || '');
-  const [drinkLevels, setDrinkLevels] = useState({});
+  const [interests, setInterests] = useState(() => parseInterests(user?.interests));
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const fileRef = useRef();
@@ -39,29 +35,29 @@ export default function OnboardingModal({ onDone }) {
     finally { setUploading(false); }
   };
 
-  const toggleDrink = emoji => {
-    setDrinkLevels(prev => {
-      const next = { ...prev };
-      if (next[emoji]) delete next[emoji];
-      else next[emoji] = 75;
-      return next;
-    });
-  };
-
-  const setLevel = (emoji, val) => {
-    setDrinkLevels(prev => ({ ...prev, [emoji]: parseInt(val) }));
+  const toggleInterest = key => {
+    setInterests(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
   };
 
   const finish = async () => {
     setSaving(true);
+    setError('');
     try {
+      // Interests first: if that call fails the account is not yet onboarded,
+      // so the modal comes back instead of the picks being silently lost.
+      if (interests.length) {
+        // home_city is passed through because this endpoint overwrites it.
+        await api.post('/onboarding/interests', { interests, home_city: user?.home_city || '' });
+      }
       await api.put('/users/me', {
         name: name.trim() || user?.name,
-        title: title.trim() || 'DrinkedInn Member 🥃',
-        bio, avatar, drinks: drinkLevels, onboarded: true,
+        title: title.trim() || 'DrinkedInn Member',
+        bio, avatar, onboarded: true,
       });
       await refreshUser();
       onDone();
+    } catch (err) {
+      setError(err?.response?.data?.error || 'Could not finish setting up. Please try again.');
     } finally { setSaving(false); }
   };
 
@@ -97,7 +93,7 @@ export default function OnboardingModal({ onDone }) {
         {/* Step 1: Welcome */}
         {step === 1 && (
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: 56, marginBottom: 16 }}>🥃</div>
+            <div style={{ fontSize: 56, marginBottom: 16 }}>✨</div>
             <h2 style={{ color: t.text, fontSize: 24, fontWeight: 800, margin: '0 0 12px' }}>
               Welcome to DrinkedInn!
             </h2>
@@ -190,59 +186,57 @@ export default function OnboardingModal({ onDone }) {
                 border: 'none', borderRadius: 20, padding: '12px',
                 color: '#fff', fontWeight: 700, cursor: 'pointer',
                 boxShadow: '0 4px 12px rgba(245,166,35,0.35)',
-              }}>Next: My Bar →</button>
+              }}>Next: Interests →</button>
             </div>
           </div>
         )}
 
-        {/* Step 3: Drink preferences */}
+        {/* Step 3: Interests */}
         {step === 3 && (
           <div>
-            <h2 style={{ color: t.text, fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>Set Up My Bar 🍶</h2>
-            <p style={{ color: t.textMuted, fontSize: 13, margin: '0 0 20px' }}>Pick your drinks and set your enthusiasm level</p>
+            <h2 style={{ color: t.text, fontSize: 20, fontWeight: 700, margin: '0 0 4px' }}>What are you into?</h2>
+            <p style={{ color: t.textMuted, fontSize: 13, margin: '0 0 20px' }}>
+              Pick at least {MIN_INTERESTS}. We'll use them to fill your feed with people and places you'll like.
+            </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
-              {DRINKS.map(({ emoji, name: drinkName }) => {
-                const selected = emoji in drinkLevels;
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+              {INTERESTS.map(({ key, label, emoji }) => {
+                const selected = interests.includes(key);
                 return (
-                  <div key={emoji} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <button onClick={() => toggleDrink(emoji)} style={{
-                      width: 42, height: 42, borderRadius: 10, fontSize: 20,
-                      background: selected ? t.accentSoft : t.cardAlt,
-                      border: `2px solid ${selected ? t.accent : t.border}`,
-                      cursor: 'pointer', flexShrink: 0,
-                      transform: selected ? 'scale(1.1)' : 'scale(1)',
-                      transition: 'all 0.15s',
-                    }}>{emoji}</button>
-                    <span style={{ width: 70, fontSize: 13, color: t.textSub, fontWeight: selected ? 600 : 400 }}>{drinkName}</span>
-                    {selected && (
-                      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <input type="range" min={10} max={100} step={5}
-                          value={drinkLevels[emoji]}
-                          onChange={e => setLevel(emoji, e.target.value)}
-                          style={{ flex: 1, accentColor: t.accent }}
-                        />
-                        <span style={{ fontSize: 12, color: t.accent, fontWeight: 700, minWidth: 32 }}>{drinkLevels[emoji]}%</span>
-                      </div>
-                    )}
-                    {!selected && <div style={{ flex: 1, height: 6, background: t.cardAlt, borderRadius: 3 }} />}
-                  </div>
+                  <button key={key} onClick={() => toggleInterest(key)} style={{
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    padding: '8px 14px', borderRadius: 20, fontSize: 13,
+                    background: selected ? t.accentSoft : t.cardAlt,
+                    border: `1.5px solid ${selected ? t.accent : t.border}`,
+                    color: selected ? t.accent : t.textSub,
+                    fontWeight: selected ? 700 : 500, cursor: 'pointer',
+                    transition: 'all 0.15s',
+                  }}>
+                    <span style={{ fontSize: 16 }}>{emoji}</span>{label}
+                  </button>
                 );
               })}
             </div>
 
             <div style={{ display: 'flex', gap: 10 }}>
               <button onClick={() => setStep(2)} style={{ flex: 1, background: t.cardAlt, border: `1px solid ${t.border}`, borderRadius: 20, padding: '12px', color: t.textMuted, cursor: 'pointer', fontWeight: 600 }}>← Back</button>
-              <button onClick={finish} disabled={saving} style={{
+              <button onClick={finish} disabled={saving || interests.length < MIN_INTERESTS} style={{
                 flex: 2, background: 'linear-gradient(135deg, #f5a623, #ffcc5c)',
                 border: 'none', borderRadius: 20, padding: '12px',
-                color: '#fff', fontWeight: 700, cursor: saving ? 'wait' : 'pointer',
+                color: '#fff', fontWeight: 700,
+                cursor: saving ? 'wait' : interests.length < MIN_INTERESTS ? 'not-allowed' : 'pointer',
+                opacity: interests.length < MIN_INTERESTS ? 0.5 : 1,
                 boxShadow: '0 4px 12px rgba(245,166,35,0.35)',
               }}>
-                {saving ? 'Setting up…' : "🍺 Let's Pour!"}
+                {saving ? 'Setting up…'
+                  : interests.length < MIN_INTERESTS ? `Pick ${MIN_INTERESTS - interests.length} more`
+                  : "✨ Let's go!"}
               </button>
             </div>
           </div>
+        )}
+        {error && (
+          <div role="alert" style={{ marginTop: 14, color: '#e5484d', fontSize: 13, textAlign: 'center' }}>{error}</div>
         )}
       </div>
     </div>

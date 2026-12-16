@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const UPDATED = 'February 2026';
+const UPDATED = 'December 2026';
 const CONTACT = 'hello@drinkedinn.com';
 // Designated child-safety contact. Google Play requires a published point of
 // contact for CSAE matters, distinct from general support, and the same address
@@ -105,14 +105,14 @@ export function PrivacyPolicy() {
 
       <h2 style={S.h2}>What we collect</h2>
       <ul style={S.ul}>
-        <li style={S.li}><strong>Account details</strong> — your name, email address, and date of birth. Date of birth is used once to confirm you meet the legal drinking age and is not shown publicly.</li>
-        <li style={S.li}><strong>Profile content</strong> — your headline, bio, profile photo, and drink preferences.</li>
+        <li style={S.li}><strong>Account details</strong> — your name, email address, and date of birth. Date of birth is used once to confirm you meet the minimum age for your country and is not shown publicly.</li>
+        <li style={S.li}><strong>Profile content</strong> — your headline, bio, profile photo, interests, and any other preferences you add to your profile.</li>
         <li style={S.li}><strong>Content you create</strong> — posts, photos, comments, ratings, collections, and messages.</li>
         <li style={S.li}><strong>Social graph</strong> — who you connect with, and which posts you cheer or comment on.</li>
         <li style={S.li}><strong>Technical data</strong> — IP address (used for rate limiting and abuse prevention), device type, and your timezone offset so notifications respect your quiet hours.</li>
         <li style={S.li}><strong>Push tokens</strong> — only if you turn on push notifications.</li>
         <li style={S.li}><strong>Places you tag and visit</strong> — the venues you add or mark as visited, their coordinates, and the country of each visit. This is what builds your Places and Trips.</li>
-        <li style={S.li}><strong>Approximate location, only while you're using Nearby</strong> — if you open the Nearby tab in Places and allow it, we ask your device for a rough position (about 100 metres, not a precise fix) and use it in that request to find venues around you. We do not write it to your account, your posts or our analytics, and it is never shared. Decline, and every other part of Places still works.</li>
+        <li style={S.li}><strong>Approximate location, only while you're using Nearby</strong> — if you open the Nearby tab in Places and allow it, we ask your device for a rough position (about 100 metres, not a precise fix) and use it in that request to find venues around you. We do not write it to your account, your posts or our analytics, and it is never shared. The one exception is when you add a place and choose <em>Use my current location</em>: that rough position (about 1 km) is saved as the place's location, which everyone can see, as part of the place you created. Decline, and every other part of Places still works.</li>
         <li style={S.li}><strong>An app install identifier</strong> — a random id for your installation, plus a session id, so we can count how many people used a feature rather than how many times it was opened. It is not an advertising identifier and is not shared.</li>
         <li style={S.li}><strong>Crash and error diagnostics</strong> — when something breaks: the error message and stack trace, the screen it happened on, your app version and platform, and which account hit it, so we know how many people are affected.</li>
       </ul>
@@ -120,7 +120,7 @@ export function PrivacyPolicy() {
       <h2 style={S.h2}>How we measure the product</h2>
       <p style={S.p}>
         We record which features are used so we can tell what's working — events like
-        "opened the app", "shared a pour", "completed sign-up", along with your country and
+        "opened the app", "shared a moment", "completed sign-up", along with your country and
         platform. This is <strong>first-party only</strong>: we run it ourselves, there is no
         third-party analytics SDK in DrinkedInn, and none of it is shared with anyone.
       </p>
@@ -134,8 +134,9 @@ export function PrivacyPolicy() {
       <h2 style={S.h2}>What we don't collect</h2>
       <p style={S.p}>
         We do not collect your contacts, health data, or advertising identifiers. We ask for location
-        only for the Nearby tab, only while you are looking at it, and only at approximate accuracy —
-        never a precise fix, never in the background, and never stored.
+        only while you are using Nearby or adding a place, and only at approximate accuracy — never a
+        precise fix and never in the background. It is not stored, except as the location of a place
+        you choose to add with <em>Use my current location</em>.
         We never see your password — it is hashed with bcrypt before storage and cannot be reversed.
       </p>
 
@@ -155,12 +156,31 @@ export function PrivacyPolicy() {
         transactional email provider. Each processes data on our instructions only. We may also
         disclose data where required by law.
       </p>
+      <p style={S.p}>
+        <strong>Push notifications.</strong> If you turn them on, your device's push token and the
+        notification text (another member's display name and a short fixed message, never your posts
+        or messages) go through Expo's push service to Apple or Google, who deliver it.
+      </p>
+      <p style={S.p}>
+        <strong>Default profile pictures.</strong> Until you add a photo, your picture is your initials,
+        drawn by DiceBear: your display name is part of the image address, so DiceBear receives it (and
+        your device's IP address) when the picture loads.
+      </p>
+      <p style={S.p}>
+        <strong>The Innkeeper (AI places guide).</strong> Only if you use it, and only after you
+        allow it: to answer, the Innkeeper sends Anthropic, our AI provider, your name and headline,
+        the places you've rated (with your notes), visited and saved, and your messages in that
+        conversation. Anthropic processes this on our behalf to generate the reply. If you never
+        open the Innkeeper, none of this is sent.
+      </p>
 
       <h2 style={S.h2}>How long we keep it</h2>
       <p style={S.p}>
         We keep your data while your account is active. When you delete your account, your profile,
-        posts, comments, photos, messages, and connections are permanently erased. Some minimal
-        records may persist briefly in encrypted backups before rotating out.
+        posts, comments, photos (including the photo files themselves), messages, and connections are
+        permanently erased. Places and groups you created stay for the members who use them, without
+        your name; a cover photo you added to such a place stays with it. Some minimal records may
+        persist briefly in encrypted backups before rotating out.
       </p>
 
       <h2 style={S.h2}>Your rights</h2>
@@ -185,8 +205,8 @@ export function PrivacyPolicy() {
 
       <h2 style={S.h2}>Age restriction</h2>
       <p style={S.p}>
-        DrinkedInn is strictly for people of legal drinking age, and never under 18. We verify date
-        of birth at sign-up. If we learn that someone underage has created an account, we delete it.
+        DrinkedInn is strictly for adults: never under 18, and older in countries where we set a
+        higher minimum. We verify date of birth at sign-up. If we learn that someone underage has created an account, we delete it.
       </p>
 
       <h2 style={S.h2}>Changes</h2>
@@ -208,7 +228,9 @@ export function Terms() {
 
       <h2 style={S.h2}>Eligibility</h2>
       <p style={S.p}>
-        You must be at least 18 years old and of legal drinking age where you live. You must provide
+        You must be at least 18 years old, and older in some countries (for example, 21 in the United
+        States). We check your date of birth against the minimum for your country when you sign up,
+        and an account below it is not created. You must provide
         accurate registration details, and you're responsible for keeping your password secure and
         for everything that happens under your account.
       </p>
@@ -217,7 +239,7 @@ export function Terms() {
       <p style={S.p}>You keep ownership of everything you post. By posting, you grant us a non-exclusive licence to host, display, and distribute that content on the platform so the service can function. That licence ends when you delete the content or your account.</p>
       <p style={S.p}>You agree not to post content that:</p>
       <ul style={S.ul}>
-        <li style={S.li}>Encourages dangerous, excessive, or underage drinking.</li>
+        <li style={S.li}>Encourages dangerous behaviour, or excessive or underage use of alcohol or other substances.</li>
         <li style={S.li}>Harasses, threatens, impersonates, or defames anyone.</li>
         <li style={S.li}>Is unlawful, hateful, or sexually explicit.</li>
         <li style={S.li}>Infringes someone else's copyright or trademark.</li>
@@ -253,10 +275,10 @@ export function Terms() {
         of the service, to the extent permitted by law.
       </p>
 
-      <h2 style={S.h2}>Drink responsibly</h2>
+      <h2 style={S.h2}>Look after yourself</h2>
       <p style={S.p}>
-        Nothing on DrinkedInn is medical advice. You are responsible for your own consumption and for
-        never drinking and driving. See our{' '}
+        Nothing on DrinkedInn is medical advice. You are responsible for your own choices, including
+        never driving while impaired. See our{' '}
         <a href="/guidelines" style={S.a}>community guidelines</a> for how we approach this.
       </p>
 
@@ -278,42 +300,42 @@ export function Guidelines() {
   return (
     <Shell kind="guidelines" eyebrow="Community" title="Community Guidelines">
       <div style={S.callout}>
-        <p style={S.calloutT}>DrinkedInn is about enjoying good drinks — never about drinking more.</p>
+        <p style={S.calloutT}>DrinkedInn is about the moments worth remembering — never about doing more of anything.</p>
         <p style={S.calloutP}>
-          These aren't just words in a policy. Streaks reward taking part in the community, not
-          consumption. Notifications are capped and silenced overnight. The product is built so it
-          can't nudge you toward drinking more.
+          These aren't just words in a policy. Streaks reward taking part in the community, never how
+          much you consume or spend. Notifications are capped and silenced overnight. The product is
+          built so it can't nudge you toward excess.
         </p>
       </div>
 
-      <h2 style={S.h2}>Be a decent person at the bar</h2>
+      <h2 style={S.h2}>Be a decent person</h2>
       <ul style={S.ul}>
-        <li style={S.li}>Disagree about a bottle, not about a person.</li>
+        <li style={S.li}>Disagree about a place, not about a person.</li>
         <li style={S.li}>No harassment, hate speech, or pile-ons.</li>
         <li style={S.li}>Don't impersonate anyone or misrepresent who you are.</li>
         <li style={S.li}>Don't share someone else's private information.</li>
       </ul>
 
-      <h2 style={S.h2}>Drink content we don't allow</h2>
+      <h2 style={S.h2}>Risky content we don't allow</h2>
       <ul style={S.ul}>
-        <li style={S.li}>Drinking games, shot challenges, or anything glorifying getting drunk fast.</li>
-        <li style={S.li}>Content involving anyone underage with alcohol.</li>
-        <li style={S.li}>Drinking and driving, or operating anything that needs a clear head.</li>
-        <li style={S.li}>Mixing alcohol with drugs, or advice that puts people at risk.</li>
+        <li style={S.li}>Dangerous challenges or stunts, including anything that glorifies getting drunk or high.</li>
+        <li style={S.li}>Anyone under the minimum age with alcohol, tobacco, vapes or drugs.</li>
+        <li style={S.li}>Driving, or operating anything that needs a clear head, while impaired.</li>
+        <li style={S.li}>Promoting drug use, or advice that puts people at risk.</li>
       </ul>
 
-      <h2 style={S.h2}>Everyone's welcome, glass or not</h2>
+      <h2 style={S.h2}>Everyone's welcome</h2>
       <p style={S.p}>
-        Mocktails, alcohol-free spirits, coffee, and kombucha all belong here. Nobody has to justify
-        what's in their glass, and pressuring someone about it is against these guidelines.
+        Nobody has to justify how they spend their evening, what they order, or why they skipped it.
+        Pressuring someone about it is against these guidelines.
       </p>
 
-      <h2 style={S.h2}>If drinking stops being fun</h2>
+      <h2 style={S.h2}>If things stop being fun</h2>
       <p style={S.p}>
-        If you're worried about your drinking or someone else's, talk to a professional. Free,
-        confidential support is available from{' '}
-        <a href="https://www.drinkaware.co.uk/" target="_blank" rel="noopener noreferrer" style={S.a}>Drinkaware</a>{' '}
-        in the UK, and from equivalent services in most countries. There's no judgement here.
+        If you're worried about your wellbeing or someone else's, talk to a professional. Free,
+        confidential helplines in most countries are listed at{' '}
+        <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer" style={S.a}>findahelpline.com</a>.
+        There's no judgement here.
       </p>
 
       <h2 style={S.h2}>Reporting</h2>
@@ -350,8 +372,8 @@ export function ChildSafety() {
 
       <h2 style={S.h2}>The standard</h2>
       <p style={S.p}>
-        DrinkedInn is an adults-only service. You must be 18 or older, and of legal drinking age
-        where you live, to hold an account. The following are prohibited without exception:
+        DrinkedInn is an adults-only service. You must be 18 or older, and older still in countries
+        where we set a higher minimum, to hold an account. The following are prohibited without exception:
       </p>
       <ul style={S.ul}>
         <li style={S.li}>Child sexual abuse material (CSAM) in any form, real or generated.</li>
@@ -363,8 +385,9 @@ export function ChildSafety() {
 
       <h2 style={S.h2}>How to report it</h2>
       <p style={S.p}>
-        Every post, story, comment, profile, message, group and event in DrinkedInn carries a report
-        option in its <strong>•••</strong> menu, and child safety is a category in that list. Reports in
+        In the DrinkedInn app, every post, story, comment, profile, message, group and event carries a
+        report option in its <strong>•••</strong> menu; on the website, posts do. Child safety is a
+        category in every one of those lists. Reports in
         this category are never deduplicated, never rate-limited and never auto-closed — each one
         reaches a human.
       </p>
@@ -393,9 +416,9 @@ export function ChildSafety() {
 
       <h2 style={S.h2}>Keeping minors off the service</h2>
       <p style={S.p}>
-        Accounts are age-gated at sign-up and again per jurisdiction — the minimum age follows the
-        local legal drinking age, which is 21 in the United States and 25 in some markets, not a flat
-        18. Where a market requires stronger assurance than self-declaration, we use a third-party
+        Accounts are age-gated at sign-up and again per jurisdiction — the minimum age is set per
+        country and is above 18 in several, including 21 in the United States and 25 in some
+        markets. Where a market requires stronger assurance than self-declaration, we use a third-party
         provider that returns only a pass or fail and an age band. We never receive, transmit or
         store an identity document. An account we believe belongs to a minor is removed.
       </p>

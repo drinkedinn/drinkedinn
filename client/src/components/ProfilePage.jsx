@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import PostCard from './PostCard';
 import EditProfileModal from './EditProfileModal';
-import MyBarPage from './MyBarPage';
+import PlacesPage from './PlacesPage';
 import StreakBadge from './StreakBadge';
 
 export default function ProfilePage({ userId, onBack, onUserClick }) {
@@ -13,7 +13,7 @@ export default function ProfilePage({ userId, onBack, onUserClick }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showEdit, setShowEdit] = useState(false);
-  const [profileTab, setProfileTab] = useState('pours');
+  const [profileTab, setProfileTab] = useState('moments');
 
   const loadProfile = () => {
     setLoading(true);
@@ -35,7 +35,7 @@ export default function ProfilePage({ userId, onBack, onUserClick }) {
 
   if (loading) return (
     <div style={{ maxWidth: 700, margin: '40px auto', padding: '0 16px', color: t.textMuted, textAlign: 'center' }}>
-      <div style={{ fontSize: 48, marginBottom: 8 }}>🥃</div>
+      <div style={{ fontSize: 48, marginBottom: 8 }}>✨</div>
       <div>Loading profile…</div>
     </div>
   );
@@ -130,8 +130,8 @@ export default function ProfilePage({ userId, onBack, onUserClick }) {
       {/* Profile Tabs */}
       <div style={{ display: 'flex', gap: 4, marginBottom: 16, background: t.card, borderRadius: 12, padding: 4, border: `1px solid ${t.border}` }}>
         {[
-          { id: 'pours', icon: '🥃', label: 'Pours' },
-          { id: 'mybar', icon: '🍶', label: 'My Bar' },
+          { id: 'moments', icon: '✨', label: 'Moments' },
+          { id: 'places', icon: '📍', label: 'Places' },
         ].map(tab => (
           <button key={tab.id} onClick={() => setProfileTab(tab.id)} style={{
             flex: 1, padding: '8px', borderRadius: 8, border: 'none', cursor: 'pointer',
@@ -142,8 +142,8 @@ export default function ProfilePage({ userId, onBack, onUserClick }) {
         ))}
       </div>
 
-      {profileTab === 'mybar' ? (
-        <MyBarPage userId={userId} />
+      {profileTab === 'places' ? (
+        <PlacesPage userId={userId} />
       ) : (
         <div>
           {profile.posts?.length === 0 ? (
@@ -152,9 +152,9 @@ export default function ProfilePage({ userId, onBack, onUserClick }) {
               padding: 40, textAlign: 'center', color: t.textMuted,
               transition: 'background 0.3s',
             }}>
-              <div style={{ fontSize: 40 }}>🥃</div>
+              <div style={{ fontSize: 40 }}>✨</div>
               <div style={{ marginTop: 8 }}>
-                {isMe ? "You haven't poured anything yet. Share your first drink!" : 'No pours yet'}
+                {isMe ? "You haven't shared anything yet. Share your first moment!" : 'No moments yet'}
               </div>
             </div>
           ) : (

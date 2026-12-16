@@ -165,7 +165,7 @@ export default function OnboardingScreen() {
       const res = await enablePush();
       if (res?.ok) {
         setPushStatus('granted');
-        toast?.show('Notifications are on. See you at the bar.', 'success');
+        toast?.show('Notifications are on. See you around.', 'success');
         track('onboarding_push_enabled', {});
       } else if (res?.reason === 'denied') {
         setPushStatus('denied');
@@ -337,8 +337,7 @@ function StepTaste({ selected, onToggle, onNext }) {
         <TasteChipGrid options={TASTE_OPTIONS} value={selected} onToggle={onToggle} />
 
         <Text style={[type.caption, { color: t.textMuted, marginTop: 22, marginHorizontal: 20, lineHeight: 18 }]}>
-          Zero-proof shows up first because we treat it as its own scene, not a
-          fallback. Rooftops? Live music? Markets? Pick as many as feel right.
+          Rooftops? Live music? Markets? Pick as many as feel right.
         </Text>
       </ScrollView>
 
@@ -387,7 +386,7 @@ function StepPeople({ suggestions, followed, onToggleFollow, error, onRetry, onN
           error ? (
             <EmptyBlock
               icon="cloud-offline-outline"
-              title="Couldn't reach the bar"
+              title="Can't connect right now"
               body="We couldn't load suggestions right now. Give it another try."
               actionLabel="Try again"
               onAction={onRetry}

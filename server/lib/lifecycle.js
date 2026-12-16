@@ -1,6 +1,6 @@
 // server/lib/lifecycle.js
 // Daily re-engagement email. The highest-ROI retention layer: bring people back
-// by showing them what they missed — pours from people they follow while they
+// by showing them what they missed — moments from people they follow while they
 // were away — on a gentle, capped cadence. Never daily spam.
 //
 // Cadence: we only email on specific inactivity milestones (1, 3, 7, 14, 30 days),
@@ -64,13 +64,13 @@ async function buildDigest(user, sinceDateStr) {
 
   if (followedPosts.length) {
     const items = followedPosts.map((p) => ({
-      title: `${p.author} shared a pour`,
+      title: `${p.author} shared a moment`,
       body: snippet(p.content),
     }));
     return {
-      subject: `You missed ${followedPosts.length} pour${followedPosts.length > 1 ? 's' : ''} on DrinkedInn 🥃`,
+      subject: `You missed ${followedPosts.length} moment${followedPosts.length > 1 ? 's' : ''} on DrinkedInn ✨`,
       heading: 'While you were away…',
-      intro: 'Here’s what people you follow have been pouring.',
+      intro: 'Here’s what people you follow have been up to.',
       items,
     };
   }
@@ -87,9 +87,9 @@ async function buildDigest(user, sinceDateStr) {
   if (!highlights.length) return null;
 
   return {
-    subject: 'What’s pouring on DrinkedInn this week 🥃',
-    heading: 'Come see what’s pouring',
-    intro: 'Some of the most-loved pours from the community — follow a few people to fill your feed.',
+    subject: 'What’s happening on DrinkedInn this week ✨',
+    heading: 'Come see what’s happening',
+    intro: 'Some of the most-loved moments from the community — follow a few people to fill your feed.',
     items: highlights.map((p) => ({
       title: `${p.author} · ${p.cheers} cheers`,
       body: snippet(p.content),

@@ -145,7 +145,7 @@ router.post('/', auth, async (req, res) => {
   try {
     const { lastInsertRowid } = await db.run(
       'INSERT INTO posts (user_id, content, drink, location, lat, lng, image_url, has_poll) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [req.user.id, content.trim(), drink || '🥃', location || '', lat || null, lng || null, image_url || '', hasPoll ? 1 : 0]
+      [req.user.id, content.trim(), drink || '✨', location || '', lat || null, lng || null, image_url || '', hasPoll ? 1 : 0]
     );
     if (hasPoll) {
       // One batch, not one round trip per option.
@@ -208,7 +208,7 @@ router.post('/:id/repour', auth, async (req, res) => {
       res.json({ repoured: true });
     }
   } catch (err) {
-    res.status(500).json({ error: 'Failed to repour' });
+    res.status(500).json({ error: 'Failed to reshare' });
   }
 });
 

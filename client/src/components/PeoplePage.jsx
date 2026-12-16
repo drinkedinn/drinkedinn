@@ -3,13 +3,10 @@ import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 
-const DRINK_FILTERS = ['All', '🥃', '🍺', '🍷', '🍹', '🍸', '🥂', '🍶', '🧉'];
-
 export default function PeoplePage({ onUserClick }) {
   const { user } = useAuth();
   const { t } = useTheme();
   const [people, setPeople] = useState([]);
-  const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState({});
@@ -34,16 +31,8 @@ export default function PeoplePage({ onUserClick }) {
     }
   };
 
-  const topDrink = (drinksJson) => {
-    try {
-      const d = typeof drinksJson === 'string' ? JSON.parse(drinksJson) : drinksJson;
-      return Object.entries(d || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '🥃';
-    } catch { return '🥃'; }
-  };
-
   const filtered = people.filter(p => {
     if (p.id === user?.id) return false;
-    if (filter !== 'All' && topDrink(p.drinks) !== filter) return false;
     if (search && !p.name.toLowerCase().includes(search.toLowerCase()) && !p.title?.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
@@ -53,7 +42,7 @@ export default function PeoplePage({ onUserClick }) {
   return (
     <div>
       <div style={{ fontWeight: 800, fontSize: 20, color: t.text, marginBottom: 4 }}>🫂 Find People</div>
-      <div style={{ fontSize: 14, color: t.textMuted, marginBottom: 16 }}>Connect with professionals who drink the good stuff.</div>
+      <div style={{ fontSize: 14, color: t.textMuted, marginBottom: 16 }}>Find the people behind the moments you love.</div>
 
       {/* Search */}
       <div style={{ position: 'relative', marginBottom: 14 }}>
@@ -65,18 +54,6 @@ export default function PeoplePage({ onUserClick }) {
           onFocus={e => e.target.style.borderColor = t.accent}
           onBlur={e => e.target.style.borderColor = t.border}
         />
-      </div>
-
-      {/* Drink filter */}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-        {DRINK_FILTERS.map(d => (
-          <button key={d} onClick={() => setFilter(d)} style={{
-            background: filter === d ? t.accentSoft : t.card,
-            border: `1.5px solid ${filter === d ? t.accent : t.border}`,
-            borderRadius: 20, padding: '6px 14px', color: filter === d ? t.accent : t.textMuted,
-            fontWeight: filter === d ? 700 : 500, fontSize: 14, cursor: 'pointer', transition: 'all 0.2s',
-          }}>{d}</button>
-        ))}
       </div>
 
       {/* Results count */}
@@ -100,7 +77,7 @@ export default function PeoplePage({ onUserClick }) {
           <div style={{ textAlign: 'center', padding: 40, color: t.textMuted }}>
             <div style={{ fontSize: 40, marginBottom: 12 }}>🔍</div>
             <div style={{ fontWeight: 600 }}>No people found</div>
-            <div style={{ fontSize: 13, marginTop: 4 }}>Try a different filter or search term</div>
+            <div style={{ fontSize: 13, marginTop: 4 }}>Try a different name or title</div>
           </div>
         )}
 
@@ -109,7 +86,6 @@ export default function PeoplePage({ onUserClick }) {
             {/* Avatar */}
             <div style={{ position: 'relative', flexShrink: 0, cursor: 'pointer' }} onClick={() => onUserClick?.(person.id)}>
               <img src={person.avatar} alt="" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: `2px solid ${t.border}` }} />
-              <span style={{ position: 'absolute', bottom: -2, right: -2, fontSize: 14, lineHeight: 1 }}>{topDrink(person.drinks)}</span>
             </div>
 
             {/* Info */}

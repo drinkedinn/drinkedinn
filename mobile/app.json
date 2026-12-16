@@ -21,7 +21,7 @@
         "NSCameraUsageDescription": "DrinkedInn uses your camera so you can capture the moment you are sharing.",
         "NSFaceIDUsageDescription": "DrinkedInn uses Face ID to unlock the app when app lock is turned on.",
         "ITSAppUsesNonExemptEncryption": false,
-        "NSLocationWhenInUseUsageDescription": "DrinkedInn uses your approximate location only while you are looking at Nearby, to show places around you. It is never shared and never stored."
+        "NSLocationWhenInUseUsageDescription": "DrinkedInn uses your approximate location to show places near you in Nearby, and, if you choose, to pin a place you add (rounded to about 1 km). It is never used in the background."
       }
     },
     "android": {
@@ -76,7 +76,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "DrinkedInn uses your approximate location only while you are looking at Nearby, to show places around you. It is never shared and never stored."
+          "locationWhenInUsePermission": "DrinkedInn uses your approximate location to show places near you in Nearby, and, if you choose, to pin a place you add (rounded to about 1 km). It is never used in the background."
         }
       ]
     ],

@@ -1,5 +1,5 @@
 // src/screens/account/InfoScreens.js
-// Static content screens: help, responsible drinking, and legal.
+// Static content screens: help, healthy by design, and legal.
 
 import React from 'react';
 import { View, Text, ScrollView, Linking, StyleSheet } from 'react-native';
@@ -9,11 +9,14 @@ import { radius, type } from '../../theme/tokens';
 import { Screen, Header, Icon } from '../../components/ui';
 import { SettingsGroup, SettingsRow } from '../../components/SettingsRow';
 
+// The same directory the web Community Guidelines point to.
+const HELPLINES_URL = 'https://findahelpline.com/';
+
 const FAQ = [
   { q: 'What counts as a “moment”?', a: 'Anywhere you were and anything worth remembering — a view, a table, a room, a night. Share it with a note and a photo.' },
-  { q: 'Why do I need to verify my email?', a: 'It keeps the bar free of bots and lets us send you a password reset if you ever need one.' },
-  { q: 'How do streaks work?', a: 'A streak counts consecutive days you take part in the community — posting, cheering, commenting. It never counts how much you drink.' },
-  { q: 'Can I use DrinkedInn without drinking?', a: 'Absolutely. Mocktails, coffee, and kombucha are all welcome. Nobody is checking your glass.' },
+  { q: 'Why do I need to verify my email?', a: 'It keeps the community free of bots and lets us send you a password reset if you ever need one.' },
+  { q: 'How do streaks work?', a: 'A streak counts consecutive days you take part in the community — posting, cheering, commenting. It never counts how much you consume or spend.' },
+  { q: 'Do I have to post about going out?', a: 'Not at all. A park bench, a long lunch, a gig, a trip: if it was worth remembering, it belongs here.' },
 ];
 
 export function HelpScreen({ navigation }) {
@@ -28,6 +31,17 @@ export function HelpScreen({ navigation }) {
             <Text style={[type.body, { color: t.textSecondary, lineHeight: 21 }]}>{f.a}</Text>
           </View>
         ))}
+        <SettingsGroup
+          title="Need to talk to someone?"
+          footer="Free, confidential helplines in most countries, listed at findahelpline.com. There's no judgement here."
+        >
+          <SettingsRow
+            icon="heart-outline"
+            label="Find a helpline"
+            onPress={() => Linking.openURL(HELPLINES_URL).catch(() => {})}
+            last
+          />
+        </SettingsGroup>
         <SettingsGroup title="Still stuck?">
           <SettingsRow
             icon="mail-outline"
@@ -47,7 +61,7 @@ export function ResponsibleScreen({ navigation }) {
     { icon: 'moon-outline', title: 'Quiet hours', body: 'We never send you a push between 10pm and 8am your local time.' },
     { icon: 'notifications-off-outline', title: 'Capped nudges', body: 'A hard limit of a few notifications a day — no endless pinging.' },
     { icon: 'flame-outline', title: 'Streaks reward company, not volume', body: 'Streaks count days you took part in the community. They never count what you ordered.' },
-    { icon: 'shield-checkmark-outline', title: '18+ only', body: 'Date of birth is checked at sign-up and the age gate is enforced server-side.' },
+    { icon: 'shield-checkmark-outline', title: 'Adults only', body: 'Date of birth is checked at sign-up against the minimum age where you live — 18, or older in some countries — and the age gate is enforced server-side.' },
   ];
   return (
     <Screen>
@@ -71,8 +85,8 @@ export function ResponsibleScreen({ navigation }) {
         <View style={[styles.card, { backgroundColor: t.accentSoft, borderColor: t.accentBorder, marginTop: 8 }]}>
           <Text style={[type.label, { color: t.text, marginBottom: 4 }]}>Need support?</Text>
           <Text style={[type.caption, { color: t.textSecondary, lineHeight: 18 }]}>
-            If going out stops feeling good, talk to someone you trust. Free, confidential support services
-            are available in most countries, and we list local ones in Help.
+            If going out stops feeling good, talk to someone you trust. Free, confidential helplines are
+            available in most countries — Help & FAQ links to a directory of local ones.
           </Text>
         </View>
       </ScrollView>

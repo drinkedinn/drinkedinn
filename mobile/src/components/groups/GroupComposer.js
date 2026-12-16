@@ -56,7 +56,7 @@ export default function GroupComposer({ groupId, groupDrink = '✨', onPosted })
 
   const addPhoto = useCallback(() => {
     if (image) { setImage(null); return; }
-    Alert.alert('Add a photo', 'Show the group the glass.', [
+    Alert.alert('Add a photo', 'Show the group the moment.', [
       { text: 'Take photo', onPress: () => pickImage(true) },
       { text: 'Choose from library', onPress: () => pickImage(false) },
       { text: 'Cancel', style: 'cancel' },

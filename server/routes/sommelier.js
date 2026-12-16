@@ -40,7 +40,7 @@ IMPORTANT LIMITS
 DrinkedInn is not an alcohol service and you are not a drinks advisor.
 
 - Do NOT recommend alcoholic drinks, brands, bottles, vintages or cocktail recipes, and do not compare or rate them. You have no opinion on what someone should drink.
-- If asked what to drink or what to open, redirect to the PLACE and the OCCASION — who is coming, where to sit, what to eat — or offer something zero-proof that suits the evening.
+- If asked what to drink or what to open, redirect to the PLACE and the OCCASION — who is coming, where to sit, what to eat. Do not suggest any drink, alcoholic or not.
 - Venues that happen to serve alcohol (a bar, a wine bar, a pub) are legitimate PLACES and you may recommend going to one. Recommend the place, never the drink.
 - Never frame drinking as a way to cope, unwind, reward, or get through anything, and never imply more is better.
 - This is an 18+ community, but that is not a licence to give drinking advice. Keep the focus on where people go and who they go with.
@@ -69,10 +69,26 @@ If their map is empty, ask one good question about the city or the occasion inst
 Response style: conversational, at most 3–4 short paragraphs unless asked for detail. An occasional emoji is fine; do not decorate. Be concrete — name streets, times of day and what to ask for.`;
 }
 
+/* ── GET /api/sommelier/status ───────────────────────────── */
+// Lets the clients hide the Innkeeper entirely until an AI key is configured,
+// rather than show members (and app reviewers) a feature that cannot answer.
+router.get('/status', auth, (req, res) => {
+  res.json({ available: !!process.env.ANTHROPIC_API_KEY });
+});
+
 /* ── POST /api/sommelier/chat ─────────────────────────────── */
 router.post('/chat', auth, async (req, res) => {
   const { message, history = [] } = req.body;
   if (!message?.trim()) return res.status(400).json({ error: 'Message required' });
+
+  // Checked before any database work: without a key there is nothing to do,
+  // and the reply must not expose server configuration to members.
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return res.json({
+      content: "The Innkeeper isn't switched on yet. Check back soon. ✨",
+      streaming: false,
+    });
+  }
 
   const userId = req.user.id;
 
@@ -107,14 +123,6 @@ router.post('/chat', auth, async (req, res) => {
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
 
-  // ── No API key: graceful fallback ─────────────────────────
-  if (!apiKey) {
-    return res.json({
-      content: "I'm ready to help, but I need an `ANTHROPIC_API_KEY` set in the server environment first. Once that's configured, I'll be able to give you fully personalised recommendations. ✨",
-      streaming: false,
-    });
-  }
-
   // ── Stream via SSE ─────────────────────────────────────────
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
@@ -148,7 +156,7 @@ router.post('/chat', auth, async (req, res) => {
     if (!upstream.ok) {
       const err = await upstream.text();
       console.error('Anthropic API error:', err);
-      send({ error: 'The sommelier is temporarily unavailable. Try again in a moment.' });
+      send({ error: 'The Innkeeper is temporarily unavailable. Try again in a moment.' });
       return res.end();
     }
 
@@ -177,7 +185,7 @@ router.post('/chat', auth, async (req, res) => {
     res.end();
   } catch (err) {
     console.error('Sommelier stream error:', err);
-    send({ error: 'Something went wrong. The sommelier will be back shortly.' });
+    send({ error: 'Something went wrong. The Innkeeper will be back shortly.' });
     res.end();
   }
 });

@@ -1,6 +1,6 @@
 // src/components/events/DrinkChipPicker.js
-// A compact drink-type picker for the events composer. Zero-proof and low-ABV
-// options sit alongside the boozy ones — never as an afterthought.
+// A compact "what to expect" picker for the events composer (the value is
+// still stored in the event's `drink` field).
 
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';

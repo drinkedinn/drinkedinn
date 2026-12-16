@@ -30,7 +30,7 @@ export default function ChallengesPage() {
   return (
     <div>
       <div style={{ fontWeight: 800, fontSize: 20, color: t.text, marginBottom: 16 }}>⚡ Monthly Challenges</div>
-      <div style={{ fontSize: 14, color: t.textMuted, marginBottom: 20 }}>Join a challenge, sip your way to glory, and climb the leaderboard.</div>
+      <div style={{ fontSize: 14, color: t.textMuted, marginBottom: 20 }}>Join a challenge, go somewhere new, and climb the leaderboard.</div>
 
       {challenges.map(c => (
         <div key={c.id} style={cardStyle}>

@@ -54,7 +54,7 @@ router.post('/', auth, async (req, res) => {
   try {
     const { lastInsertRowid } = await db.run(
       'INSERT INTO drink_groups (name, description, drink_type, created_by) VALUES (?, ?, ?, ?)',
-      [name.trim(), description || '', drink_type || '🥃', req.user.id]
+      [name.trim(), description || '', drink_type || '👥', req.user.id]
     );
     await db.run('INSERT INTO group_members (group_id, user_id, role) VALUES (?, ?, ?)', [lastInsertRowid, req.user.id, 'admin']);
     const group = await db.get('SELECT * FROM drink_groups WHERE id = ?', [lastInsertRowid]);
@@ -91,7 +91,7 @@ router.post('/:id/posts', auth, async (req, res) => {
     if (!content?.trim()) return res.status(400).json({ error: 'Content required' });
     const { lastInsertRowid } = await db.run(
       'INSERT INTO group_posts (group_id, user_id, content, drink, image_url) VALUES (?, ?, ?, ?, ?)',
-      [req.params.id, req.user.id, content.trim(), drink || '🥃', image_url || '']
+      [req.params.id, req.user.id, content.trim(), drink || '✨', image_url || '']
     );
     const post = await db.get('SELECT gp.*, u.name, u.avatar, u.title FROM group_posts gp JOIN users u ON gp.user_id = u.id WHERE gp.id = ?', [lastInsertRowid]);
     res.json(post);

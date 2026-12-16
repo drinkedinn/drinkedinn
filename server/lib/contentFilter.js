@@ -82,7 +82,7 @@ function screenContent(text) {
       return {
         allowed: false,
         reason:
-          'We don\'t allow posts that encourage unsafe drinking. Read our community guidelines for what that covers.',
+          'We don\'t allow posts that encourage dangerous or unsafe behaviour. Read our community guidelines for what that covers.',
         flags: [why],
       };
     }

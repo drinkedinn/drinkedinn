@@ -251,7 +251,7 @@ export default function CreateStoryScreen({ navigation }) {
                 haptic="light"
                 scaleTo={0.94}
                 style={styles.drinkChip}
-                accessibilityLabel="Change what you're drinking"
+                accessibilityLabel="Change the mood"
               >
                 <Text style={{ fontSize: 18 }}>{drink}</Text>
                 <Text style={styles.drinkChipLabel}>
@@ -282,17 +282,9 @@ export default function CreateStoryScreen({ navigation }) {
                 { color: t.textMuted, textTransform: 'uppercase', marginLeft: 16, marginBottom: 8 },
               ]}
             >
-              What's in the glass
+              What kind of moment
             </Text>
             <DrinkPicker value={drink} onChange={(d) => { setDrink(d); }} />
-            <Text
-              style={[
-                type.caption,
-                { color: t.textMuted, marginHorizontal: 20, marginTop: 8 },
-              ]}
-            >
-              No-proof drinks are welcome — soft drinks, coffee and mate are all here.
-            </Text>
           </View>
         )}
         </ScrollView>
@@ -329,7 +321,7 @@ function EmptyPreview({ t, onLibrary, onCamera }) {
           { color: t.textSecondary, textAlign: 'center', marginTop: 8, lineHeight: 22 },
         ]}
       >
-        A photo of who you're with, where you are, what's in the glass.
+        A photo of who you're with, where you are, what made it worth remembering.
       </Text>
 
       <View style={styles.emptyActions}>

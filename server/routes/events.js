@@ -25,7 +25,7 @@ router.post('/', auth, async (req, res) => {
   try {
     const { lastInsertRowid } = await db.run(
       'INSERT INTO events (user_id, title, date, location, drink) VALUES (?, ?, ?, ?, ?)',
-      [req.user.id, title.trim(), date, location || '', drink || '🥃']
+      [req.user.id, title.trim(), date, location || '', drink || '✨']
     );
     await db.run('INSERT OR IGNORE INTO event_rsvps (event_id, user_id) VALUES (?, ?)', [lastInsertRowid, req.user.id]);
     const event = await db.get('SELECT e.*, u.name, u.avatar, 1 as rsvp_count, 1 as user_rsvped FROM events e JOIN users u ON e.user_id = u.id WHERE e.id = ?', [lastInsertRowid]);
