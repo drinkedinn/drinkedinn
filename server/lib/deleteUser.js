@@ -7,6 +7,7 @@
 // that don't exist yet on older databases.
 
 const db = require('../db');
+const storage = require('./storage');
 
 // Every table that references a user, with the column(s) that do the referencing.
 const OWNED = [
@@ -121,6 +122,21 @@ async function deleteUserCompletely(userId) {
   if (!Number.isInteger(id) || id <= 0) throw new Error('Invalid user id');
 
   const present = await existingTables();
+
+  // Photo files. Every upload lives under uploads/u/<id>/ (routes/upload.js),
+  // so they are erased by prefix after the rows go. The exception is the cover
+  // of a place this member created: the place stays on the map for everyone
+  // (see NULLED below), so its picture stays with it. Read before the batch,
+  // while created_by still points at this member.
+  const keep = new Set();
+  if (present.has('places')) {
+    const covers = await db.all('SELECT cover_url FROM places WHERE created_by = ?', [id]);
+    for (const r of covers) {
+      const key = storage.keyFromUrl(r.cover_url);
+      if (key) keep.add(key);
+    }
+  }
+
   const stmts = [];
   const add = (table, sql, args) => {
     if (present.has(table)) stmts.push({ sql, args });
@@ -171,7 +187,13 @@ async function deleteUserCompletely(userId) {
   // tolerated, via the sqlite_master check above.
   await db.batch(stmts);
 
-  return { ok: true };
+  // Only after the rows are gone: a failed batch must not leave a live account
+  // with its photos deleted. Best-effort by design (removePrefix never throws),
+  // so a storage hiccup cannot turn a completed erasure into an error; it is
+  // logged for follow-up instead.
+  const filesDeleted = await storage.removePrefix(`uploads/u/${id}/`, { keep });
+
+  return { ok: true, filesDeleted };
 }
 
 module.exports = { deleteUserCompletely, OWNED, RETAINED, HANDLED_DIRECTLY, NULLED };

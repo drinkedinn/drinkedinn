@@ -126,9 +126,79 @@ async function remove(key) {
   }
 }
 
+/**
+ * Delete every object under `prefix` except the keys in `keep`.
+ * Used by account deletion: uploads live under uploads/u/<userId>/, so this
+ * erases a member's photos without having to know every column that ever
+ * referenced one. Best-effort like remove(): logs, never throws, returns the
+ * number of objects deleted.
+ *
+ * On Workers each list() and delete() call is a subrequest, so keys are
+ * deleted in batches of up to 1000 per call (the R2 binding's maximum), not
+ * one call per photo.
+ */
+async function removePrefix(prefix, { keep = new Set() } = {}) {
+  const p = String(prefix || '');
+  // Refuse anything that is not a single member's folder: a bad caller must
+  // not be able to wipe the bucket.
+  if (!/^uploads\/u\/\d+\/$/.test(p)) {
+    console.error('[storage] removePrefix refused unsafe prefix', p);
+    return 0;
+  }
+  let deleted = 0;
+  try {
+    const binding = r2Binding();
+    if (binding) {
+      let cursor;
+      do {
+        const page = await binding.list({ prefix: p, cursor, limit: 1000 });
+        const keys = page.objects.map((o) => o.key).filter((k) => !keep.has(k));
+        if (keys.length) { await binding.delete(keys); deleted += keys.length; }
+        cursor = page.truncated ? page.cursor : undefined;
+      } while (cursor);
+    } else if (useR2) {
+      const { ListObjectsV2Command, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
+      let token;
+      do {
+        const page = await s3().send(new ListObjectsV2Command({ Bucket: BUCKET, Prefix: p, ContinuationToken: token }));
+        const keys = (page.Contents || []).map((o) => o.Key).filter((k) => !keep.has(k));
+        if (keys.length) {
+          await s3().send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: keys.map((Key) => ({ Key })) } }));
+          deleted += keys.length;
+        }
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+    } else {
+      const root = path.join(localUploadDir(), p);
+      const walk = async (dir) => {
+        let entries = [];
+        try { entries = await fs.promises.readdir(dir, { withFileTypes: true }); } catch { return; }
+        for (const e of entries) {
+          const full = path.join(dir, e.name);
+          if (e.isDirectory()) { await walk(full); continue; }
+          const key = path.relative(localUploadDir(), full).split(path.sep).join('/');
+          if (keep.has(key)) continue;
+          await fs.promises.unlink(full).catch(() => {});
+          deleted += 1;
+        }
+      };
+      await walk(root);
+    }
+  } catch (e) {
+    console.error('[storage] removePrefix failed', p, e.message);
+  }
+  return deleted;
+}
+
+/** The storage key inside a URL we served (…/uploads/u/1/…), or null. */
+function keyFromUrl(url) {
+  const m = String(url || '').match(/(?:^|\/)(uploads\/u\/\d+\/[^?#\s]+)/);
+  return m ? m[1] : null;
+}
+
 // Durable when either transport is available. Checked at call time because the
 // Workers binding only exists once a request has populated __CF_ENV__.
 module.exports = {
-  put, remove, useR2, localUploadDir,
+  put, remove, removePrefix, keyFromUrl, useR2, localUploadDir,
   get isDurable() { return useR2 || !!r2Binding(); },
 };

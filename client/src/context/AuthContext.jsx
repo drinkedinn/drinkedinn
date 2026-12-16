@@ -33,10 +33,21 @@ export function AuthProvider({ children }) {
 
   useEffect(() => { if (user) reportTimezone(); }, [user?.id]);
 
-  const login = (token, userData) => {
+  // /auth/login returns an account summary (id, email, flags), not the
+  // profile. Storing that as the user meant `onboarded`, name, title, bio and
+  // avatar were all missing: onboarding re-opened on every web sign-in and
+  // finishing it saved blanks over the real profile. Load the profile first.
+  const login = async (token, userData) => {
     localStorage.setItem('di_token', token);
-    localStorage.setItem('di_user', JSON.stringify(userData));
-    setUser(userData);
+    let full = userData;
+    try {
+      const res = await api.get('/users/me');
+      if (res?.data?.id) full = res.data;
+    } catch {
+      // Fall back to the summary; the next /users/me (on reload) fixes it.
+    }
+    localStorage.setItem('di_user', JSON.stringify(full));
+    setUser(full);
   };
 
   const logout = () => {

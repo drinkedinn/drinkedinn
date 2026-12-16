@@ -153,7 +153,9 @@ export function ResetPassword() {
       // The endpoint hands back a token minted at the new version — using it
       // means a successful reset lands the user signed in rather than bouncing
       // them to the login screen, which reads as the reset having failed.
-      if (data?.token) login(data.token, data.user);
+      // Awaited: login now loads the profile, and di_user must be stored
+      // before the reload or the session is not restored.
+      if (data?.token) await login(data.token, data.user);
       window.location.assign('/');
     } catch (err) {
       setError(err.response?.data?.error || 'Could not reset your password.');

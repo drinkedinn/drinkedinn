@@ -57,11 +57,20 @@ router.get('/me', auth, async (req, res) => {
 router.put('/me', auth, async (req, res) => {
   const { name, title, bio, avatar, drinks, onboarded, date_of_birth, country_code } = req.body;
   if (!name?.trim()) return res.status(400).json({ error: 'Name is required' });
-  const drinksJson = typeof drinks === 'object' ? JSON.stringify(drinks) : (drinks || '{}');
+  // A field the client did not send keeps its stored value (NULL -> COALESCE).
+  // `drinks` is a profile-metadata blob: mobile keeps each member's terms
+  // consent record in it (drinks.consent), and the web forms no longer send it
+  // at all. Writing `drinks || '{}'` for an omitted field erased that record on
+  // every web profile save; writing `onboarded ? 1 : 0` un-onboarded anyone
+  // whose client left the flag out.
+  const drinksJson = drinks === undefined || drinks === null
+    ? null
+    : (typeof drinks === 'object' ? JSON.stringify(drinks) : String(drinks) || '{}');
+  const onboardedVal = onboarded === undefined || onboarded === null ? null : (onboarded ? 1 : 0);
   try {
     await db.run(
-      'UPDATE users SET name = ?, title = ?, bio = ?, avatar = ?, drinks = ?, onboarded = ? WHERE id = ?',
-      [name.trim(), title || '', bio || '', avatar || '', drinksJson, onboarded ? 1 : 0, req.user.id]
+      'UPDATE users SET name = ?, title = ?, bio = ?, avatar = ?, drinks = COALESCE(?, drinks), onboarded = COALESCE(?, onboarded) WHERE id = ?',
+      [name.trim(), title || '', bio || '', avatar || '', drinksJson, onboardedVal, req.user.id]
     );
 
     // Date of birth and country drive the age gate and every jurisdiction
