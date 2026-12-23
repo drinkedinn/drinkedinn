@@ -5,7 +5,7 @@ import App from './App.jsx';
 import AdminApp from './admin/AdminApp.jsx';
 import LandingPage from './components/LandingPage.jsx';
 import AgeGate from './components/AgeGate.jsx';
-import { PrivacyPolicy, Terms, Guidelines, ChildSafety } from './components/LegalPage.jsx';
+import { PrivacyPolicy, Terms, Guidelines, ChildSafety, DeleteAccount } from './components/LegalPage.jsx';
 import { ForgotPassword, ResetPassword } from './components/PasswordReset.jsx';
 import VerifiedBanner from './components/VerifiedBanner.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
@@ -28,6 +28,9 @@ function Root() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/guidelines" element={<Guidelines />} />
             <Route path="/child-safety" element={<ChildSafety />} />
+            {/* Google Play's account-deletion URL. It must work for someone who
+                no longer has the app, so it sits out here with the legal pages. */}
+            <Route path="/delete-account" element={<DeleteAccount />} />
 
             {/* Password reset sits out here for the same reason: someone
                 locked out of their account cannot be asked to clear an age

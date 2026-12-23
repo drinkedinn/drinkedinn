@@ -146,6 +146,7 @@ export default function Navbar({ activeTab, setActiveTab, setShowPost, setShowSe
                   { icon: '📍', label: 'My Places', action: () => { setActiveTab?.('places'); setShowMenu(false); } },
                   { icon: '⚡', label: 'Challenges', action: () => { setActiveTab?.('challenges'); setShowMenu(false); } },
                   { icon: isDark ? '☀️' : '🌙', label: isDark ? 'Light Mode' : 'Dark Mode', action: () => { toggleTheme(); setShowMenu(false); } },
+                  { icon: '🗑️', label: 'Delete Account', action: () => { setShowMenu(false); window.location.assign('/delete-account'); } },
                   { icon: '🚪', label: 'Sign Out', action: logout, danger: true },
                 ].map(item => (
                   <button key={item.label} onClick={item.action} style={{

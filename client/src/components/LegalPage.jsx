@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import api from '../api';
+import { useAuth } from '../context/AuthContext';
 
 const UPDATED = 'December 2026';
 const CONTACT = 'hello@drinkedinn.com';
@@ -12,10 +14,10 @@ const PRIVACY_CONTACT = 'privacy@drinkedinn.com';
 const S = {
   page: { minHeight: '100vh', background: '#FBF8F2', color: '#1E1913', fontFamily: "'Inter', -apple-system, sans-serif" },
   bar: { borderBottom: '1px solid #E4DACA', background: '#fff', position: 'sticky', top: 0, zIndex: 10 },
-  barIn: { maxWidth: 760, margin: '0 auto', padding: '14px 22px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
+  barIn: { maxWidth: 760, margin: '0 auto', padding: '14px 22px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 18px' },
   brand: { display: 'flex', alignItems: 'center', gap: 3, fontWeight: 800, fontSize: 19, letterSpacing: -0.4, cursor: 'pointer', background: 'none', border: 'none', color: '#1E1913', padding: 0 },
   chip: { background: 'linear-gradient(135deg,#2D6FC9,#4C8DE0)', color: '#fff', padding: '2px 8px', borderRadius: 6, fontWeight: 900 },
-  nav: { display: 'flex', gap: 18 },
+  nav: { display: 'flex', flexWrap: 'wrap', gap: '6px 18px' },
   navLink: { fontSize: 13.5, color: '#5D5343', textDecoration: 'none', fontWeight: 500 },
   navActive: { color: '#C8831F', fontWeight: 700 },
   wrap: { maxWidth: 760, margin: '0 auto', padding: '44px 22px 90px' },
@@ -31,6 +33,16 @@ const S = {
   calloutT: { fontWeight: 700, fontSize: 15, margin: '0 0 5px' },
   calloutP: { fontSize: 14.5, lineHeight: 1.65, color: '#5D5343', margin: 0 },
   foot: { borderTop: '1px solid #E4DACA', marginTop: 48, paddingTop: 20, fontSize: 13, color: '#8C8271' },
+  ol: { margin: '0 0 14px', paddingLeft: 22 },
+  card: { background: '#fff', border: '1px solid #E4DACA', borderRadius: 12, padding: '20px 20px 18px', margin: '0 0 14px' },
+  label: { display: 'block', fontSize: 13.5, fontWeight: 600, color: '#3D362B', margin: '0 0 6px' },
+  input: { width: '100%', boxSizing: 'border-box', padding: '12px 14px', border: '1.5px solid #E4DACA', borderRadius: 10, fontSize: 15, background: '#fff', color: '#1E1913', margin: '0 0 14px', fontFamily: 'inherit', outline: 'none' },
+  check: { display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 14.5, lineHeight: 1.55, color: '#3D362B', margin: '0 0 16px', cursor: 'pointer' },
+  danger: { width: '100%', padding: '13px 18px', background: '#B42318', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 15, cursor: 'pointer', fontFamily: 'inherit' },
+  dangerBusy: { background: '#D9CFC0', color: '#6B6153', cursor: 'not-allowed' },
+  error: { background: '#FEF3F2', border: '1px solid #FECDCA', color: '#B42318', borderRadius: 10, padding: '10px 12px', fontSize: 14, lineHeight: 1.5, margin: '0 0 14px' },
+  muted: { fontSize: 13.5, color: '#8C8271', margin: '0 0 14px', lineHeight: 1.6 },
+  linkBtn: { background: 'none', border: 'none', padding: 0, color: '#A96A14', textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer', font: 'inherit' },
 };
 
 function Shell({ kind, eyebrow, title, children }) {
@@ -78,6 +90,7 @@ function Shell({ kind, eyebrow, title, children }) {
         {children}
         <div style={S.foot}>
           DrinkedInn · 18+ only · Questions? <a href={`mailto:${CONTACT}`} style={S.a}>{CONTACT}</a>
+          {' · '}<a href="/delete-account" style={S.a}>Delete your account</a>
         </div>
       </main>
     </div>
@@ -92,7 +105,8 @@ export function PrivacyPolicy() {
         <p style={S.calloutP}>
           We collect what we need to run a social network and nothing more. We don't sell your data,
           we don't run third-party advertising trackers, and you can delete your account and all of
-          its content from inside the app at any time.
+          its content at any time, in the app or on our{' '}
+          <a href="/delete-account" style={S.a}>delete your account</a> page.
         </p>
       </div>
 
@@ -109,7 +123,7 @@ export function PrivacyPolicy() {
         <li style={S.li}><strong>Profile content</strong> — your headline, bio, profile photo, interests, and any other preferences you add to your profile.</li>
         <li style={S.li}><strong>Content you create</strong> — posts, photos, comments, ratings, collections, and messages.</li>
         <li style={S.li}><strong>Social graph</strong> — who you connect with, and which posts you cheer or comment on.</li>
-        <li style={S.li}><strong>Technical data</strong> — IP address (used for rate limiting and abuse prevention), device type, and your timezone offset so notifications respect your quiet hours.</li>
+        <li style={S.li}><strong>Technical data</strong> — IP address (used for rate limiting and abuse prevention, and to work out which country you are in when you sign up; we keep that country on your account to apply its minimum age), device type, and your timezone offset so notifications respect your quiet hours.</li>
         <li style={S.li}><strong>Push tokens</strong> — only if you turn on push notifications.</li>
         <li style={S.li}><strong>Places you tag and visit</strong> — the venues you add or mark as visited, their coordinates, and the country of each visit. This is what builds your Places and Trips.</li>
         <li style={S.li}><strong>Approximate location, only while you're using Nearby</strong> — if you open the Nearby tab in Places and allow it, we ask your device for a rough position (about 100 metres, not a precise fix) and use it in that request to find venues around you. We do not write it to your account, your posts or our analytics, and it is never shared. The one exception is when you add a place and choose <em>Use my current location</em>: that rough position (about 1 km) is saved as the place's location, which everyone can see, as part of the place you created. Decline, and every other part of Places still works.</li>
@@ -179,13 +193,22 @@ export function PrivacyPolicy() {
         We keep your data while your account is active. When you delete your account, your profile,
         posts, comments, photos (including the photo files themselves), messages, and connections are
         permanently erased. Places and groups you created stay for the members who use them, without
-        your name; a cover photo you added to such a place stays with it. Some minimal records may
-        persist briefly in encrypted backups before rotating out.
+        your name; a cover photo you added to such a place stays with it. Moderation records (reports
+        other members made about you, and actions our moderators took) are kept, so an account removed
+        for abuse can't start again with a clean slate. Copies in our providers' encrypted backups and
+        logs roll off within 30 days. The full list is on our{' '}
+        <a href="/delete-account" style={S.a}>delete your account</a> page.
       </p>
 
       <h2 style={S.h2}>Your rights</h2>
       <ul style={S.ul}>
-        <li style={S.li}><strong>Delete</strong> — Account → Privacy &amp; data → Delete my account. This is immediate and irreversible.</li>
+        <li style={S.li}>
+          <strong>Delete</strong> — in the app, Account → Privacy &amp; data → Delete my account; this is
+          immediate and irreversible. You can also delete it on the web at{' '}
+          <a href="/delete-account" style={S.a}>drinkedinn.com/delete-account</a>, or, if you can't sign
+          in, email <a href={`mailto:${PRIVACY_CONTACT}?subject=Delete%20my%20account`} style={S.a}>{PRIVACY_CONTACT}</a> from
+          the address on your account. We'll check it's you, then delete it within 30 days.
+        </li>
         <li style={S.li}><strong>Access and export</strong> — request a copy of your data from the same screen, or email us.</li>
         <li style={S.li}><strong>Correct</strong> — edit your profile at any time.</li>
         <li style={S.li}><strong>Object and restrict</strong> — turn off any notification category in settings.</li>
@@ -421,6 +444,234 @@ export function ChildSafety() {
         markets. Where a market requires stronger assurance than self-declaration, we use a third-party
         provider that returns only a pass or fail and an age band. We never receive, transmit or
         store an identity document. An account we believe belongs to a minor is removed.
+      </p>
+    </Shell>
+  );
+}
+
+// Account and data deletion, on the web.
+//
+// Google Play's data-safety form asks for a web page where people can delete
+// their account, or ask for it to be deleted, without the app. /privacy only
+// described the in-app path, which is no help to someone who has already
+// uninstalled. This page gives all three routes: the in-app steps, deletion
+// right here (signed in, or by signing in on this page for this one request),
+// and an email address for anyone who cannot sign in at all.
+//
+// Routed OUTSIDE the age gate, like the legal pages: a Play reviewer, or a
+// member who has lost access, must reach it with no barrier.
+//
+// "What gets deleted" and "What we keep" follow server/lib/deleteUser.js. If
+// that file changes what it erases or retains, change this list, the privacy
+// policy above, and DATA_SAFETY.md with it.
+
+// Turns a failed sign-in or deletion into one plain sentence. The deletion
+// endpoint has answered a wrong password with 401 and is moving to 403, so
+// both are handled; a 401 that is not about the password means the session
+// itself has ended.
+//
+// A suspended or closed account is refused at sign-in (403) and on every
+// signed-in request (401), each carrying a `code` and the reason in full. It
+// cannot sign in to delete itself here or in the app, so the email route is
+// its way out; say so instead of "try again" or "wrong password".
+const ACCOUNT_BLOCKED = ['account_banned', 'account_suspended'];
+
+function deletionError(err, { step, signedIn }) {
+  const status = err?.response?.status;
+  const msg = err?.response?.data?.error || '';
+
+  if (!err?.response) {
+    return { text: "We couldn't reach DrinkedInn. Check your connection and try again." };
+  }
+
+  if (ACCOUNT_BLOCKED.includes(err.response.data?.code)) {
+    return {
+      text: `${msg ? `${msg} ` : ''}To have the account deleted, email ${PRIVACY_CONTACT} from the address on it.`,
+      sessionEnded: signedIn,
+    };
+  }
+
+  if (step === 'login') {
+    if (status === 401) return { text: "That email and password don't match an account." };
+    if (status === 429) return { text: msg || 'Too many tries. Wait a few minutes and try again.' };
+    if (status === 400) return { text: msg || 'Enter your email and password.' };
+    return { text: `We couldn't sign you in just now. Try again, or email ${PRIVACY_CONTACT}.` };
+  }
+
+  if (status === 403 || (status === 401 && /password/i.test(msg))) {
+    return { text: 'That password is incorrect.' };
+  }
+  if (status === 401) {
+    return signedIn
+      ? { text: 'Your session has ended. Sign in below to carry on.', sessionEnded: true }
+      : { text: `We couldn't confirm it's you. Try again, or email ${PRIVACY_CONTACT}.` };
+  }
+  if (status === 404) return { text: 'We could not find that account. It may already be deleted.' };
+  if (status === 409 || status === 400) return { text: msg || 'Your account could not be deleted.' };
+  if (status === 429) return { text: 'Too many tries. Wait a few minutes and try again.' };
+  return { text: `We couldn't finish that. Try again in a minute, or email ${PRIVACY_CONTACT} and we'll do it for you.` };
+}
+
+function DeleteForm() {
+  const { user, logout, loading } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+
+  const signedIn = !loading && !!user;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!signedIn && !email.trim()) return setError('Enter the email address on your account.');
+    if (!password) return setError('Enter your password to confirm.');
+    if (!sure) return setError('Tick the box to confirm you understand this is permanent.');
+
+    setBusy(true);
+    let step = 'delete';
+    try {
+      // Signed out: sign in for this one request only. The token is sent on
+      // the delete call and never stored, so nothing is left in the browser.
+      let headers;
+      if (!signedIn) {
+        step = 'login';
+        const { data } = await api.post('/auth/login', { email: email.trim(), password });
+        if (!data?.token) throw new Error('No session returned');
+        headers = { Authorization: `Bearer ${data.token}` };
+        step = 'delete';
+      }
+      await api.delete('/users/me', { data: { password }, headers });
+      setPassword('');
+      setDone(true);
+      if (signedIn) logout();
+    } catch (err) {
+      const { text, sessionEnded } = deletionError(err, { step, signedIn });
+      if (sessionEnded) logout();
+      setError(text);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (done) {
+    return (
+      <div style={S.callout} role="status">
+        <p style={S.calloutT}>Your account has been deleted.</p>
+        <p style={S.calloutP}>
+          Everything listed under "What gets deleted" below is gone, and you're signed out
+          everywhere. If the app is still on your phone, you can uninstall it. Thanks for spending
+          time with us.
+        </p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return <p style={S.muted}>Checking whether you're signed in…</p>;
+  }
+
+  return (
+    <form style={S.card} onSubmit={submit} noValidate>
+      {signedIn ? (
+        <p style={S.muted}>
+          Signed in as <strong style={{ color: '#3D362B' }}>{user.email || user.name}</strong>.{' '}
+          <button type="button" style={S.linkBtn} onClick={logout}>Not you? Sign out</button>
+        </p>
+      ) : (
+        <>
+          <p style={S.muted}>Sign in with your DrinkedInn email and password to delete your account here.</p>
+          <label htmlFor="del-email" style={S.label}>Email</label>
+          <input
+            id="del-email" type="email" autoComplete="username" required
+            value={email} onChange={(e) => setEmail(e.target.value)} style={S.input}
+          />
+        </>
+      )}
+
+      <label htmlFor="del-password" style={S.label}>
+        {signedIn ? 'Your password, to confirm' : 'Password'}
+      </label>
+      <input
+        id="del-password" type="password" autoComplete="current-password" required
+        value={password} onChange={(e) => setPassword(e.target.value)} style={S.input}
+      />
+
+      <label style={S.check}>
+        <input
+          type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)}
+          style={{ marginTop: 4, flexShrink: 0 }}
+        />
+        <span>I understand this deletes my account and everything in it, and it can't be undone.</span>
+      </label>
+
+      {error && <div style={S.error} role="alert">{error}</div>}
+
+      <button type="submit" disabled={busy} style={{ ...S.danger, ...(busy ? S.dangerBusy : {}) }}>
+        {busy ? 'Deleting…' : 'Delete my account forever'}
+      </button>
+
+      <p style={{ ...S.muted, margin: '14px 0 0' }}>
+        Forgot your password? <a href="/forgot-password" style={S.a}>Reset it</a>, then come back here.
+      </p>
+    </form>
+  );
+}
+
+export function DeleteAccount() {
+  const mailto = `mailto:${PRIVACY_CONTACT}?subject=${encodeURIComponent('Delete my account')}`;
+
+  return (
+    <Shell kind="delete-account" eyebrow="Your data" title="Delete your DrinkedInn account">
+      <div style={S.callout}>
+        <p style={S.calloutT}>You can delete your account in the app, right here, or by emailing us.</p>
+        <p style={S.calloutP}>
+          Deletion is permanent. Your profile, posts, photos and messages are erased and can't be
+          brought back.
+        </p>
+      </div>
+
+      <h2 style={S.h2}>In the app</h2>
+      <ol style={S.ol}>
+        <li style={S.li}>Open DrinkedInn and tap <strong>Profile</strong> in the tab bar. This opens <strong>Account</strong>.</li>
+        <li style={S.li}>Tap <strong>Privacy &amp; data</strong>, then <strong>Delete my account</strong>.</li>
+        <li style={S.li}>Enter your password and confirm. It happens straight away.</li>
+      </ol>
+
+      <h2 style={S.h2}>On the web</h2>
+      <DeleteForm />
+
+      <h2 style={S.h2}>Can't sign in?</h2>
+      <p style={S.p}>
+        Email <a href={mailto} style={S.a}>{PRIVACY_CONTACT}</a> from the address on your account,
+        with "Delete my account" as the subject. You don't need the app. The DrinkedInn team reads
+        every request: we'll reply to that address to check it's really you, then delete the account
+        within 30 days of your confirmation, usually much sooner. If you no longer use that address,
+        write anyway and tell us the name on your profile, and we'll find a safe way to confirm it's you.
+      </p>
+
+      <h2 style={S.h2}>What gets deleted</h2>
+      <ul style={S.ul}>
+        <li style={S.li}>Your profile: name, email, date of birth, headline, bio, photo and interests.</li>
+        <li style={S.li}>Everything you posted: moments, stories, comments, polls and votes, cheers and reshares, group posts, and events you created.</li>
+        <li style={S.li}>Your photos, including the image files themselves.</li>
+        <li style={S.li}>Your direct messages, sent and received.</li>
+        <li style={S.li}>Your connections, blocks, group memberships, RSVPs, challenge entries and notifications.</li>
+        <li style={S.li}>The places you saved, visited and rated, with your notes.</li>
+        <li style={S.li}>Your settings, push tokens, sign-in sessions, and the usage and crash records tied to your account.</li>
+      </ul>
+
+      <h2 style={S.h2}>What we keep</h2>
+      <ul style={S.ul}>
+        <li style={S.li}>Places you added stay on the map for everyone, without your name. A cover photo you added to one stays with it.</li>
+        <li style={S.li}>Groups you started stay for their members, without your name. Your own posts in them are deleted.</li>
+        <li style={S.li}>Moderation records: reports other members made about you, and actions our moderators took. They're kept so an account removed for abuse can't start again with a clean slate.</li>
+        <li style={S.li}>Copies in our providers' encrypted backups and logs roll off within 30 days.</li>
+      </ul>
+      <p style={S.p}>
+        More detail is in our <a href="/privacy" style={S.a}>privacy policy</a>.
       </p>
     </Shell>
   );
