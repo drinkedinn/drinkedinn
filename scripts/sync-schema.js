@@ -70,6 +70,26 @@ const columnsOf = async (c, table) => {
   const r = await c.execute(`PRAGMA table_info(${table})`);
   return new Map(r.rows.map((x) => [x.name, x]));
 };
+// Columns the running code reads or writes. The additive diff below finds a
+// missing column by itself; listing these here makes the script refuse to run
+// if server/db.js ever stops creating one (the diff would then plan nothing for
+// it, and the route would 500 in production), and after --apply it confirms the
+// target really has them. Add to this list whenever a route starts depending on
+// a new column.
+const REQUIRED_COLUMNS = [
+  ['stories', 'image_url'],   // routes/stories.js: the moment's photo
+  ['stories', 'caption'],     // routes/stories.js: its caption
+];
+const missingRequired = async (c) => {
+  const out = [];
+  const byTable = new Map();
+  for (const [table, col] of REQUIRED_COLUMNS) {
+    if (!byTable.has(table)) byTable.set(table, await columnsOf(c, table));
+    if (!byTable.get(table).has(col)) out.push(`${table}.${col}`);
+  }
+  return out;
+};
+
 const counts = async (c) => {
   const out = {};
   for (const t of ['users', 'posts', 'comments', 'connections']) {
@@ -102,6 +122,14 @@ const counts = async (c) => {
 
   const ref = createClient({ url: 'file:' + tmp });
   const target = createClient({ url: URL_, authToken: TOKEN });
+
+  const notCanonical = await missingRequired(ref);
+  if (notCanonical.length) {
+    console.error(`server/db.js no longer creates ${notCanonical.join(', ')}, which the routes need.`);
+    console.error('Fix db.js (CREATE TABLE and the ALTER list) before syncing.');
+    fs.rmSync(tmp, { force: true });
+    process.exit(1);
+  }
 
   // Local file databases have no host; remote ones get their subdomain masked
   // so a database name never lands in a log or a screenshot.
@@ -260,5 +288,12 @@ const counts = async (c) => {
     }
   }
   console.log('row counts unchanged - no data was touched');
+
+  const stillMissing = await missingRequired(target);
+  if (stillMissing.length) {
+    console.error(`\n!! target is still missing ${stillMissing.join(', ')}`);
+    process.exit(1);
+  }
+  console.log(`required columns present: ${REQUIRED_COLUMNS.map(([t, c]) => `${t}.${c}`).join(', ')}`);
   if (failed) process.exit(1);
 })().catch((e) => { console.error('FAILED:', e.message); process.exit(1); });

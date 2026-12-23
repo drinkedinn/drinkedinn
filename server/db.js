@@ -57,6 +57,14 @@ async function batch(stmts) {
 
 // ── init() — create tables and run migrations ─────────────────────────────────
 
+
+// Seeded events and challenges are dated relative to the day the seed runs.
+// Fixed dates went stale: every demo event fell into the past (GET /events
+// shows only upcoming ones) and every challenge read as finished.
+function seedDate(daysFromNow) {
+  return new Date(Date.now() + daysFromNow * 86400000).toISOString().slice(0, 10);
+}
+
 async function init() {
   await exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -107,7 +115,11 @@ async function init() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL,
       drink TEXT DEFAULT '🍹',
-      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      -- The photo and caption of a 24-hour moment. Both nullable: an
+      -- emoji-only story (the web client's kind) has neither.
+      image_url TEXT,
+      caption TEXT
     );
     CREATE TABLE IF NOT EXISTS repours (
       user_id INTEGER NOT NULL,
@@ -474,6 +486,10 @@ async function init() {
     `ALTER TABLE users ADD COLUMN suspended_until INTEGER`,
     `ALTER TABLE users ADD COLUMN banned_at INTEGER`,
     `ALTER TABLE users ADD COLUMN moderation_note TEXT`,
+    // Stories kept only the emoji: the app uploaded a photo and sent a caption
+    // and both were dropped, so every moment showed as a glyph on a gradient.
+    `ALTER TABLE stories ADD COLUMN image_url TEXT`,
+    `ALTER TABLE stories ADD COLUMN caption TEXT`,
   ];
   for (const sql of migrations) {
     try { await exec(sql); } catch {}
@@ -719,7 +735,7 @@ async function init() {
       { uid: userIds[1], content: "3 things I've learned from street food markets that no MBA could teach me:\n\n1. Always check the queue — locals know\n2. The process matters more than the result\n3. Good company makes everything better\n\nGreetings from Oaxaca 🌵 #streetfood #oaxaca #lifelessons #travel", drink: "🍽️", loc: "🇲🇽 Mexico City", img: '' },
       { uid: userIds[2], content: "Spent a weekend in the countryside outside Bordeaux. No emails. No Slack. No synergy. Just long lunches, good cheese, and actual human conversations.\n\nI forgot that trees exist. Highly recommend. #bordeaux #digitaldetox #france", drink: "🍽️", loc: "🇫🇷 Bordeaux, France", img: '' },
       { uid: userIds[3], content: "Five days in Munich and I have not debugged a single line of code. My brain is running on pretzels and long walks through the Englischer Garten.\n\nThis is what work-life balance actually looks like. 🥨 #munich #nocode #slowtravel", drink: "🧭", loc: "🇩🇪 Munich, Germany", img: '' },
-      { uid: userIds[4], content: "Rooftop sundowner in Bali. The sky did that thing where it turns four colours at once.\n\nMy manager kept texting. I kept watching the sunset. 🌅\n\nGuess who won. #bali #sundowner #rooftop #nowork", drink: "🌇", loc: "🇮🇩 Bali, Indonesia", img: '' },
+      { uid: userIds[4], content: "Golden hour on a rooftop in Bali. The sky did that thing where it turns four colours at once.\n\nMy manager kept texting. I kept watching the sunset. 🌅\n\nGuess who won. #bali #goldenhour #rooftop #nowork", drink: "🌇", loc: "🇮🇩 Bali, Indonesia", img: '' },
       { uid: userIds[5], content: "Finally got the table I have been trying to book for a year.\n\nTook the whole team after we closed the deal. Not the business deal — the deal where we all agreed to stop pretending we enjoy networking events. ✨ #mumbai #thetable #nosmalltalk", drink: "🍽️", loc: "📍 Mumbai, India", img: '' },
     ];
 
@@ -746,10 +762,10 @@ async function init() {
     }
 
     const seedEvents = [
-      [userIds[0], "Coffee Tasting Evening", '2026-05-10', 'Mumbai, India',    "☕"],
-      [userIds[1], "Rooftop Sundowner", '2026-05-17', 'Bangalore, India', "🌇"],
-      [userIds[2], "Cheese & Supper Night", '2026-05-24', 'Delhi, India',     "🍽️"],
-      [userIds[3], "Street Food Festival", '2026-06-07', 'Pune, India',      "🍽️"],
+      [userIds[0], "Coffee Tasting Evening", seedDate(24), 'Mumbai, India',    "☕"],
+      [userIds[1], "Rooftop Sunset Meetup", seedDate(31), 'Bangalore, India', "🌇"],
+      [userIds[2], "Cheese & Supper Night", seedDate(45), 'Delhi, India',     "🍽️"],
+      [userIds[3], "Street Food Festival", seedDate(59), 'Pune, India',      "🍽️"],
     ];
     const eventIds = [];
     for (const e of seedEvents) {
@@ -795,9 +811,9 @@ async function init() {
     // Ratings, visits and saves now live in place_ratings / place_visits /
     // saved_places, seeded by scripts/seed-places.js.
 
-    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been to before this month", "🧭", '2026-05-31']);
-    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["City Rooftop Tour", "Find a great view in 3 different neighbourhoods", "🌇", '2026-05-31']);
-    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Neighbourhood Explorer", "Discover 3 independent spots near you", "✨", '2026-05-31']);
+    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been to before", "🧭", seedDate(100)]);
+    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["City Rooftop Tour", "Find a great view in 3 different neighbourhoods", "🌇", seedDate(100)]);
+    await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Neighbourhood Explorer", "Discover 3 independent spots near you", "✨", seedDate(100)]);
 
     const challenges = await all('SELECT id FROM challenges');
     if (challenges.length > 0) {
@@ -811,7 +827,7 @@ async function init() {
 
     await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Hey Arjun! That Shinjuku coffee counter post was incredible. Where is it exactly?"]);
     await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[0], userIds[1], "Thanks Priya! It's the seven-seater off Golden Gai — no sign, just a blue door. Go before 11am 🌇"]);
-    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Perfect! Also coming to the rooftop sundowner on the 10th — see you there!"]);
+    await run('INSERT INTO messages (sender_id, receiver_id, content) VALUES (?, ?, ?)', [userIds[1], userIds[0], "Perfect! Also coming to the rooftop sunset meetup — see you there!"]);
 
     console.log('✅ Database seeded with full demo data');
   }
@@ -820,7 +836,7 @@ async function init() {
   try {
     const evRow = await get('SELECT COUNT(*) as count FROM events');
     if ((evRow?.count || 0) === 0) {
-      for (const e of [[1, "Coffee Tasting Evening", '2026-05-10', 'Mumbai, India', "☕"], [2, "Rooftop Sundowner", '2026-05-17', 'Bangalore, India', "🌇"], [3, "Cheese & Supper Night", '2026-05-24', 'Delhi, India', "🍽️"], [4, "Street Food Festival", '2026-06-07', 'Pune, India', "🍽️"]]) {
+      for (const e of [[1, "Coffee Tasting Evening", seedDate(24), 'Mumbai, India', "☕"], [2, "Rooftop Sunset Meetup", seedDate(31), 'Bangalore, India', "🌇"], [3, "Cheese & Supper Night", seedDate(45), 'Delhi, India', "🍽️"], [4, "Street Food Festival", seedDate(59), 'Pune, India', "🍽️"]]) {
         await run('INSERT INTO events (user_id, title, date, location, drink) VALUES (?, ?, ?, ?, ?)', e);
       }
     }
@@ -846,9 +862,9 @@ async function init() {
 
     const ccRow = await get('SELECT COUNT(*) as count FROM challenges');
     if ((ccRow?.count || 0) === 0) {
-      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been to before this month", "🧭", '2026-05-31']);
-      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["City Rooftop Tour", "Find a great view in 3 different neighbourhoods", "🌇", '2026-05-31']);
-      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Neighbourhood Explorer", "Discover 3 independent spots near you", "✨", '2026-05-31']);
+      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Five New Places", "Visit 5 places you have never been to before", "🧭", seedDate(100)]);
+      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["City Rooftop Tour", "Find a great view in 3 different neighbourhoods", "🌇", seedDate(100)]);
+      await run('INSERT INTO challenges (title, description, drink_emoji, end_date) VALUES (?, ?, ?, ?)', ["Neighbourhood Explorer", "Discover 3 independent spots near you", "✨", seedDate(100)]);
     }
 
     // No re-seed for drink_ratings / collection / bucket_list. These blocks

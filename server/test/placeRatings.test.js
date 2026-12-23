@@ -104,6 +104,16 @@ describe('place ratings', () => {
     assert.equal(res.body.ratings.length, 2);
   });
 
+  test('each place rating names its author, so the app can offer Block and hide Report on your own', async () => {
+    const res = await call('GET', `/api/ratings/place/${placeId}`, null, token);
+    assert.equal(res.code, 200);
+    for (const r of res.body.ratings) {
+      assert.ok(r.user_id != null, 'user_id present');
+      assert.equal(typeof r.author_name, 'string');
+      assert.ok(r.author_name.length > 0, 'author_name not empty');
+    }
+  });
+
   test('a blocked member disappears from a place he rated', async () => {
     await db.run('INSERT OR IGNORE INTO blocked_users (blocker_id, blocked_id, created_at) VALUES (?, ?, ?)',
       [alice.id, bob.id, Date.now()]);

@@ -9,12 +9,13 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const db = require('../db');
 const config = require('../config');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, accountBlock, getUserWithStanding } = require('../middleware/auth');
 const { sendVerificationEmail, sendResetEmail } = require('../lib/mailer');
 const jurisdictions = require('../lib/jurisdictions');
 const analytics = require('../lib/analytics');
 
 const { countryOf } = require('../lib/clientCountry');
+const { screenFields } = require('../lib/contentFilter');
 let z;
 try { ({ z } = require('zod')); } catch {}
 
@@ -81,6 +82,10 @@ router.post('/register', async (req, res) => {
   if (password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
+  // The display name and headline are public from the first request on, so
+  // they go through the same filter a profile edit does (PUT /users/me).
+  const screen = screenFields([name, title], { noun: 'profile' });
+  if (!screen.allowed) return res.status(422).json({ error: screen.reason });
 
   // Jurisdiction drives the age gate — a flat 18 is wrong in most markets.
   // Trust the client hint only as a starting point; the edge header wins.
@@ -415,10 +420,12 @@ router.post('/login', async (req, res) => {
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
-    const user = await db.get(
-      `SELECT id, email, password, is_admin, email_verified,
-              token_version, failed_logins, locked_until
-         FROM users WHERE email = ?`,
+    // suspended_until and banned_at ride along on the same query (see
+    // middleware/auth.js), so refusing a suspended account costs nothing extra.
+    const user = await getUserWithStanding(
+      `id, email, password, is_admin, email_verified,
+       token_version, failed_logins, locked_until`,
+      'email = ?',
       [email.toLowerCase()]
     );
 
@@ -448,6 +455,14 @@ router.post('/login', async (req, res) => {
 
     await db.run('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [user.id]);
 
+    // A suspended or banned account is refused with the reason spelled out —
+    // but only AFTER the password checks out. Saying so to anyone who merely
+    // typed an email address would turn this endpoint into a lookup of who has
+    // been disciplined. 403, not 401: the mobile app reads every 401 as
+    // "session expired" and would show that instead of this message.
+    const block = accountBlock(user);
+    if (block) return res.status(403).json(block);
+
     // Transparently upgrade legacy bcrypt hashes now that we have the plaintext.
     // This is the only moment it is possible, and it happens at most once per
     // account. Failure here must never block a valid login.
@@ -460,7 +475,7 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    const { password: _, ...safeUser } = user;
+    const { password: _, suspended_until: _s, banned_at: _b, ...safeUser } = user;
     return res.json({
       token: signToken(user),
       user: safeUser,
@@ -482,7 +497,11 @@ router.post('/change-password', requireAuth, async (req, res) => {
   try {
     const user = await db.get('SELECT password FROM users WHERE id = ?', [req.user.id]);
     const valid = await password_.verify(currentPassword, user.password);
-    if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
+    // 403, not 401. Both apps treat any 401 as an expired session and sign the
+    // member out, so a single typo here used to log them out with "Your
+    // session expired" instead of saying the password was wrong. The session
+    // is fine; only the confirmation failed.
+    if (!valid) return res.status(403).json({ error: 'Current password is incorrect' });
     const hash = await password_.hash(newPassword);
     // Bump token_version so every existing session dies.
     await db.run(

@@ -13,6 +13,7 @@ const express = require('express');
 const db = require('../db');
 const auth = require('../middleware/auth');
 const { excludeBlocked } = require('../lib/blocking');
+const { screenContent } = require('../lib/contentFilter');
 
 const router = express.Router();
 
@@ -34,9 +35,15 @@ const SELECT = `
 router.get('/', auth, async (req, res) => {
   const uid = req.query.user_id || req.user.id;
   try {
+    // Someone else's ratings, between members where either blocked the other,
+    // come back as an empty list: the same answer as for an account that does
+    // not exist, so it neither shows the ratings nor confirms the account.
+    // Filtered in the same query, so it costs nothing extra. Your own list is
+    // unaffected: blocking yourself is refused (routes/blocks.js).
     const rows = await db.all(
-      `${SELECT} WHERE r.user_id = ? ORDER BY r.created_at DESC LIMIT 100`,
-      [uid]
+      `${SELECT} WHERE r.user_id = ? AND ${excludeBlocked('r.user_id')}
+        ORDER BY r.created_at DESC LIMIT 100`,
+      [uid, req.user.id, req.user.id]
     );
     res.json(rows);
   } catch (err) {
@@ -49,8 +56,10 @@ router.get('/', auth, async (req, res) => {
 // so someone you blocked cannot keep appearing under a venue you both rated.
 router.get('/place/:placeId', auth, async (req, res) => {
   try {
+    // The author is part of the row (same query, no extra subrequest) so the
+    // app can offer Block on someone else's note and hide Report on your own.
     const rows = await db.all(
-      `${SELECT}
+      `${SELECT.replace('SELECT r.id,', 'SELECT r.id, r.user_id, u.name AS author_name, u.avatar AS author_avatar,')}
          JOIN users u ON u.id = r.user_id
         WHERE r.place_id = ? AND ${excludeBlocked('r.user_id')}
      ORDER BY r.created_at DESC
@@ -79,6 +88,10 @@ router.post('/', auth, async (req, res) => {
   if (!Number.isFinite(rating) || rating < MIN_RATING || rating > MAX_RATING) {
     return res.status(400).json({ error: `Give it between ${MIN_RATING} and ${MAX_RATING}.` });
   }
+  // A note shows under the place for everyone, so it passes the same
+  // pre-publish gate as a post.
+  const screen = screenContent(note, { noun: 'note' });
+  if (!screen.allowed) return res.status(422).json({ error: screen.reason });
 
   try {
     const place = await db.get('SELECT id FROM places WHERE id = ?', [placeId]);

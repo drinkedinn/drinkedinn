@@ -16,6 +16,7 @@ const db = require('../db');
 const auth = require('../middleware/auth');
 const { excludeBlocked } = require('../lib/blocking');
 const { countryOf } = require('../lib/clientCountry');
+const { screenFields } = require('../lib/contentFilter');
 
 const router = express.Router();
 
@@ -298,6 +299,12 @@ router.post('/', auth, async (req, res) => {
     const lat = req.body.lat != null && Number.isFinite(+req.body.lat) ? +req.body.lat : null;
     const lng = req.body.lng != null && Number.isFinite(+req.body.lng) ? +req.body.lng : null;
     const cover = String(req.body.cover_url || '').trim().slice(0, 500);
+
+    // A place is shared: once added it is on everyone's map under the name and
+    // category its member typed. Those pass the same pre-publish gate as a
+    // post, as does the free-text city.
+    const screen = screenFields([name, category, city], { noun: 'place' });
+    if (!screen.allowed) return res.status(422).json({ error: screen.reason });
 
     const { lastInsertRowid } = await db.run(
       `INSERT INTO places (name, category, city, country, lat, lng, cover_url, created_by)

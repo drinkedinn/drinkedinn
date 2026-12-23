@@ -1,8 +1,10 @@
 const express = require('express');
 const db = require('../db');
-const { requirePermission } = require('../middleware/adminAuth');
+const { requirePermission, permissionProblem } = require('../middleware/adminAuth');
+const { isMissingColumn } = require('../middleware/auth');
 const { deleteUserCompletely } = require('../lib/deleteUser');
 const { logAdminAction } = require('../lib/audit');
+const moderation = require('./moderation');
 
 const router = express.Router();
 
@@ -127,14 +129,51 @@ router.get('/posts', requirePermission('content.read'), async (req, res) => {
   }
 });
 
+// Same removal as the moderation queue's content_removed, so the two cannot
+// drift. This one used to delete cheers, comments and the post as three
+// separate round trips and leave poll options, repours, the featured slot and
+// the post's notifications behind — and the poll options and featured row
+// hold foreign keys to the post, so on an enforcing database the delete
+// failed outright for any post that had a poll or had been featured.
 router.delete('/posts/:id', requirePermission('content.remove'), async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Which post?' });
   try {
-    await db.run('DELETE FROM cheers WHERE post_id = ?', [req.params.id]);
-    await db.run('DELETE FROM comments WHERE post_id = ?', [req.params.id]);
-    await db.run('DELETE FROM posts WHERE id = ?', [req.params.id]);
-    res.json({ ok: true });
+    const result = await moderation.removeContent('post', id);
+    res.json({ ok: true, ...result });
   } catch (err) {
+    console.error('[admin] delete post failed:', err.message);
     res.status(500).json({ error: 'Failed to delete post' });
+  }
+});
+
+// ─── Any other reported content ────────────────────────────────────────────────
+// Feed posts and whole accounts were the only things an admin could remove.
+// A reported comment, group post, rating, story, message, event, group or
+// place could be looked at and nothing more. One route covers every type the
+// report queue knows (TARGETS in routes/moderation.js).
+//
+// Removing a group or a place needs groups.remove / places.remove, because
+// other members' posts, ratings and saves go with it. Everything else needs
+// content.remove. A reason is always required and goes to the audit log.
+const REMOVABLE_TYPES = Object.keys(moderation.TARGETS).filter((t) => t !== 'user');
+
+router.delete('/content/:type/:id', async (req, res) => {
+  const type = String(req.params.type);
+  const id = parseInt(req.params.id, 10);
+  if (!REMOVABLE_TYPES.includes(type)) {
+    return res.status(400).json({ error: `type must be one of: ${REMOVABLE_TYPES.join(', ')}` });
+  }
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Which item?' });
+  const problem = permissionProblem(req, moderation.removePermission(type), { reasonRequired: true });
+  if (problem) return res.status(problem.status).json(problem.body);
+  try {
+    const result = await moderation.removeContent(type, id);
+    if (result.already_gone) return res.status(404).json({ error: 'That has already been removed.', ...result });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    console.error('[admin] remove content failed:', type, err.message);
+    res.status(500).json({ error: 'Could not remove that.' });
   }
 });
 
@@ -153,6 +192,60 @@ router.get('/activity', requirePermission('analytics.read'), async (req, res) =>
     res.json(all);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch activity' });
+  }
+});
+
+// ─── Suspend, ban, restore ─────────────────────────────────────────────────────
+// The moderation queue suspends or bans the account behind a report. These act
+// on an account directly: when the reported content is already gone, when the
+// behaviour spans many reports, and — restore — when a decision is reversed on
+// appeal. A ban with no way back is a support problem, not a policy.
+//
+// requireAuth refuses a suspended or banned account on every request and
+// POST /auth/login says why (middleware/auth.js). Neither deletes anything, so
+// the email stays taken and the person cannot simply sign up again.
+async function enforceOnAccount(req, res, kind) {
+  const account = await moderation.loadAccount(parseInt(req.params.id, 10));
+  const refusal = moderation.enforcementRefusal(account, req.user.id);
+  if (refusal) return res.status(refusal.status).json({ error: refusal.error });
+
+  const now = Date.now();
+  const note = String(req.adminReason || '').slice(0, 500);
+  if (kind === 'suspend') {
+    const until = now + moderation.suspensionDays(req.body.days) * moderation.DAY_MS;
+    await db.batch([moderation.enforcementStatement('suspend', account.id, { until, note })]);
+    return res.json({ ok: true, user_id: account.id, suspended_until: Math.max(Number(account.suspended_until || 0), until) });
+  }
+  await db.batch([moderation.enforcementStatement('ban', account.id, { now, note })]);
+  return res.json({ ok: true, user_id: account.id, banned_at: Number(account.banned_at || 0) || now });
+}
+
+const enforcementRoute = (kind) => async (req, res) => {
+  try {
+    await enforceOnAccount(req, res, kind);
+  } catch (err) {
+    console.error(`[admin] ${kind} failed:`, err.message);
+    if (isMissingColumn(err)) return res.status(503).json({ error: moderation.MISSING_COLUMNS_ERROR });
+    res.status(500).json({ error: `Could not ${kind} that account.` });
+  }
+};
+
+router.post('/users/:id/suspend', requirePermission('users.suspend'), enforcementRoute('suspend'));
+router.post('/users/:id/ban', requirePermission('users.ban'), enforcementRoute('ban'));
+
+router.post('/users/:id/restore', requirePermission('users.restore'), async (req, res) => {
+  try {
+    const account = await moderation.loadAccount(parseInt(req.params.id, 10));
+    if (!account) return res.status(404).json({ error: "We couldn't find that account." });
+    await db.run(
+      'UPDATE users SET suspended_until = NULL, banned_at = NULL, moderation_note = ? WHERE id = ?',
+      [String(req.body?.reason || 'Restored').slice(0, 500), account.id]
+    );
+    res.json({ ok: true, user_id: account.id });
+  } catch (err) {
+    console.error('[admin] restore failed:', err.message);
+    if (isMissingColumn(err)) return res.status(503).json({ error: moderation.MISSING_COLUMNS_ERROR });
+    res.status(500).json({ error: 'Could not restore that account.' });
   }
 });
 

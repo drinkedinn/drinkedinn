@@ -4,6 +4,8 @@ const db = require('../db');
 const auth = require('../middleware/auth');
 const { notify } = require('../lib/notify');
 const { deleteUserCompletely } = require('../lib/deleteUser');
+const { excludeBlocked } = require('../lib/blocking');
+const { screenFields } = require('../lib/contentFilter');
 
 const router = express.Router();
 
@@ -21,7 +23,11 @@ router.delete('/me', auth, async (req, res) => {
     if (!user) return res.status(404).json({ error: 'Account not found.' });
 
     const valid = await require('../lib/password').verify(password, user.password);
-    if (!valid) return res.status(401).json({ error: 'That password is incorrect.' });
+    // 403, not 401. The app treats every 401 as an expired session and signs
+    // the member out, so one typo here threw them back to the sign-in screen
+    // with "Your session expired" and the account still there. A wrong
+    // password is a refusal, not a lost session.
+    if (!valid) return res.status(403).json({ error: 'That password is incorrect.' });
 
     // Guard against the platform locking itself out of its own admin panel.
     if (user.is_admin === 1) {
@@ -55,8 +61,32 @@ router.get('/me', auth, async (req, res) => {
 });
 
 router.put('/me', auth, async (req, res) => {
-  const { name, title, bio, avatar, drinks, onboarded, date_of_birth, country_code } = req.body;
-  if (!name?.trim()) return res.status(400).json({ error: 'Name is required' });
+  const { name, title, bio, avatar, drinks, onboarded, date_of_birth, country_code } = req.body || {};
+  if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ error: 'Name is required' });
+  // A profile's name, headline and bio are shown to every member who opens
+  // it, so they pass the same pre-publish gate as a post.
+  //
+  // Only text that is NEW is screened. Every client sends the whole profile
+  // back on each save, and onboarding uses this same call to record the date
+  // of birth, country and terms consent. Screening the stored values too meant
+  // a name or bio written before the filter existed (or a name given at
+  // sign-up, which POST /auth/register does not screen) could refuse an avatar
+  // change, and could silently
+  // drop the age-gate answers in onboarding, which swallows the error. One
+  // indexed read; it does not grow with anything.
+  let stored = null;
+  try {
+    stored = await db.get('SELECT name, title, bio FROM users WHERE id = ?', [req.user.id]);
+  } catch { /* screen everything if the read fails */ }
+  const isNew = (next, prev) =>
+    next !== undefined && next !== null && String(next).trim() !== String(prev ?? '').trim();
+  const screen = screenFields(
+    [[name, stored?.name], [title, stored?.title], [bio, stored?.bio]]
+      .filter(([next, prev]) => !stored || isNew(next, prev))
+      .map(([next]) => next),
+    { noun: 'profile' }
+  );
+  if (!screen.allowed) return res.status(422).json({ error: screen.reason });
   // A field the client did not send keeps its stored value (NULL -> COALESCE).
   // `drinks` is a profile-metadata blob: mobile keeps each member's terms
   // consent record in it (drinks.consent), and the web forms no longer send it
@@ -110,6 +140,10 @@ router.put('/me', auth, async (req, res) => {
   }
 });
 
+// People to follow (Explore and the Home people row). Blocking is mutual
+// (lib/blocking.js), so neither party is suggested to the other. The app could
+// only hide a blocked member for the current session; after a restart they
+// were back in the list. Filtered in SQL, so it is still one query.
 router.get('/discover', auth, async (req, res) => {
   const uid = req.user.id;
   try {
@@ -120,8 +154,9 @@ router.get('/discover', auth, async (req, res) => {
           AND c2.user_id IN (SELECT target_id FROM connections WHERE user_id = ?)) as mutual,
         (SELECT COUNT(*) FROM connections WHERE user_id = ? AND target_id = u.id) as isConnected
       FROM users u WHERE u.id != ? AND u.onboarded = 1
+        AND ${excludeBlocked('u.id')}
       ORDER BY mutual DESC, connections DESC, RANDOM() LIMIT 60
-    `, [uid, uid, uid]);
+    `, [uid, uid, uid, uid, uid]);
     res.json(users);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch users' });
@@ -137,8 +172,9 @@ router.get('/suggestions', auth, async (req, res) => {
           AND c2.user_id IN (SELECT target_id FROM connections WHERE user_id = ?)) as mutual,
         (SELECT COUNT(*) FROM connections WHERE user_id = ? AND target_id = u.id) as is_connected
       FROM users u WHERE u.id != ?
+        AND ${excludeBlocked('u.id')}
       ORDER BY mutual DESC, RANDOM() LIMIT 6
-    `, [uid, uid, uid]);
+    `, [uid, uid, uid, uid, uid]);
     res.json(users);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch suggestions' });
@@ -170,7 +206,18 @@ router.get('/:id', auth, async (req, res) => {
     // which includes email and is_admin — so any signed-in account could read
     // every member's email address by walking sequential ids, and learn which
     // accounts are administrators. Neither belongs in someone else's profile.
-    const user = await db.get('SELECT id, name, title, avatar, bio, drinks, onboarded, verified, premium, badge, current_streak, longest_streak, created_at FROM users WHERE id = ?', [req.params.id]);
+    //
+    // Between members where either has blocked the other the profile answers
+    // 404, exactly as for an account that does not exist (posts.js does the
+    // same for a single post). Otherwise a blocked member could still open the
+    // blocker's profile and read every moment. The check rides on the lookup
+    // itself, so it costs no extra query; your own profile is unaffected
+    // because blocking yourself is refused (routes/blocks.js).
+    const user = await db.get(
+      `SELECT id, name, title, avatar, bio, drinks, onboarded, verified, premium, badge, current_streak, longest_streak, created_at
+         FROM users WHERE id = ? AND ${excludeBlocked('id')}`,
+      [req.params.id, req.user.id, req.user.id]
+    );
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     // Viewing your own profile through this route still shows your own email.
@@ -203,6 +250,8 @@ router.get('/:id', auth, async (req, res) => {
 
 // ── /users/:id/places — Places pillar on the profile ────────────────────────
 // Combined view: places the user has visited, dedup'd and most-recent first.
+// Like the rest of the profile, empty between members where either blocked the
+// other — the same answer as for someone with no visits.
 router.get('/:id/places', auth, async (req, res) => {
   try {
     const rows = await db.all(
@@ -218,10 +267,11 @@ router.get('/:id/places', auth, async (req, res) => {
          JOIN place_visits v ON v.place_id = pl.id
     LEFT JOIN users cu ON cu.id = pl.created_by
         WHERE v.user_id = ?
+          AND ${excludeBlocked('v.user_id')}
      GROUP BY pl.id
      ORDER BY last_visit DESC
         LIMIT 60`,
-      [req.params.id]
+      [req.params.id, req.user.id, req.user.id]
     );
     res.json(rows);
   } catch (err) {
@@ -240,9 +290,10 @@ router.get('/:id/trips', auth, async (req, res) => {
               MAX(created_at)          AS last_visit
          FROM place_visits
         WHERE user_id = ? AND country != ''
+          AND ${excludeBlocked('user_id')}
      GROUP BY country
      ORDER BY last_visit DESC`,
-      [req.params.id]
+      [req.params.id, req.user.id, req.user.id]
     );
     res.json(rows);
   } catch (err) {
@@ -257,7 +308,12 @@ router.get('/:id/trips', auth, async (req, res) => {
 // table can back this endpoint later without a client change.
 router.get('/:id/tagged', auth, async (req, res) => {
   try {
-    const u = await db.get('SELECT name FROM users WHERE id = ?', [req.params.id]);
+    // 404 between blocked members, as for the profile itself; and posts by
+    // anyone in a block relationship with the viewer are left out of the list.
+    const u = await db.get(
+      `SELECT name FROM users WHERE id = ? AND ${excludeBlocked('id')}`,
+      [req.params.id, req.user.id, req.user.id]
+    );
     if (!u) return res.status(404).json({ error: 'Not found' });
     const handle = String(u.name || '').split(/\s+/)[0];
     if (!handle) return res.json([]);
@@ -266,9 +322,10 @@ router.get('/:id/tagged', auth, async (req, res) => {
          FROM posts p
          JOIN users u ON u.id = p.user_id
         WHERE p.content LIKE ?
+          AND ${excludeBlocked('p.user_id')}
      ORDER BY p.created_at DESC
         LIMIT 40`,
-      [`%@${handle}%`]
+      [`%@${handle}%`, req.user.id, req.user.id]
     );
     res.json(rows);
   } catch (err) {
