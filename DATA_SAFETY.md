@@ -15,8 +15,10 @@ someone to fill this in from memory.
    but the country derived from the IP address is stored on the account, and
    "Use my current location" when adding a new place stores rounded
    coordinates on that place. The answers below changed accordingly.
-3. **Default avatars send names to DiceBear**, a third-party image service.
-   See the provider table and question 7.
+3. **Default avatars and DiceBear.** Since 23 Dec 2026 the mobile app draws
+   initials itself and never contacts DiceBear, so nothing in the store forms
+   depends on it. The website still loads DiceBear avatars; its privacy
+   policy names DiceBear. See question 7.
 
 Where the right answer depends on a judgement only the owner can make, it is
 listed under **Open questions for the owner** at the end instead of guessed.
@@ -38,9 +40,9 @@ run a part of the service.
 | Expo push service → Apple (APNs) / Google (FCM) | Device push token, plus the notification text: the other member's display name and a short fixed message (no post or message content) | Push notifications | `server/lib/expoPush.js`, `server/lib/notify.js` |
 | Browser push services | Web push subscription, same notification text | Web push | `server/lib/push.js` |
 | Age-verification provider | **Nothing today.** `AGE_PROVIDER` is the stub. If one is configured, it receives a selfie or photo ID — this file must be updated before that happens | Optional age check | `server/lib/ageAssurance.js` |
-| **DiceBear** (`api.dicebear.com`) | A member's display name, in the image URL, whenever their default avatar is shown — every member who has not uploaded a photo gets one at sign-up — plus the viewing device's IP address | Drawing initials avatars | `server/routes/auth.js` (sets the default avatar), `mobile/src/components/ui/Avatar.js`, `mobile/src/components/Avatar.js` |
+| **DiceBear** (`api.dicebear.com`) — **website only** | A member's display name, in the image URL, whenever the website shows their default avatar, plus the viewer's IP address. The mobile apps draw initials on the device and send DiceBear nothing | Drawing initials avatars on the website | `server/routes/auth.js` (stores the default avatar URL), `client/src/components/Avatar.jsx`; the apps treat that URL as "no photo" in `mobile/src/components/ui/Avatar.js` |
 
-DiceBear is not under any agreement with us. See question 7.
+DiceBear is not under any agreement with us. It does not affect the App Store or Play forms, which describe the apps. See question 7.
 
 **Not a member-data recipient:** the admin-only AI agents
 (`server/agents/`). They send aggregate counts (number of users, posts,
@@ -57,6 +59,7 @@ only on Node deployments (`server/app.js`), i.e. a local run or the old
 | | |
 |---|---|
 | **Entry points** | Account → Ask the Innkeeper; also reachable from Explore and the report flow |
+| **Switched on?** | Not yet. Production has no `ANTHROPIC_API_KEY`, so the app hides every entry point and nothing is sent. The code ships in the build, so keep the declarations below either way |
 | **Sent to** | Anthropic, `https://api.anthropic.com/v1/messages` |
 | **When** | On every message the member sends, and only after they allow it |
 | **What** | Listed in the table above. The rating **note** is free text the member wrote |
@@ -134,8 +137,9 @@ group-post and profile photos. Images only — every picker uses
 `MediaTypeOptions.Images`. Uploads go to R2
 (`server/routes/upload.js`). JPEG uploads have EXIF, including GPS, stripped
 before storage (`server/lib/imageSafety.js`); PNG, GIF and WebP are accepted
-as they are. Deleting an account removes the rows that point at a member's
-photos but not the image files themselves (see "Known mismatches").
+as they are. Deleting an account removes the member's photo files too
+(`server/lib/deleteUser.js` erases everything under `uploads/u/<id>/`), except
+the cover photo of a place they added, which stays with the place.
 
 ---
 
@@ -205,7 +209,7 @@ fingerprint unlock run on the device and send nothing.
 |---|---|
 | Does the app collect or share any of the required user data types? | Yes |
 | Is all collected data encrypted in transit? | Yes — HTTPS only |
-| Can users request that their data be deleted? | Yes — in-app (Account → Privacy & data → Delete my account), plus a web link Play requires (see `LAUNCH_CHECKLIST.md`). Uploaded photo files are not yet removed — fix before submitting (see "Known mismatches") |
+| Can users request that their data be deleted? | Yes — in-app (Account → Privacy & data → Delete my account), and on the web at `https://www.drinkedinn.com/delete-account`, which also gives privacy@drinkedinn.com for anyone who cannot sign in. Use that URL as the Play "Delete account URL". Deletion erases the account, its content and its photo files; places and groups the member created stay without their name, moderation records are kept, and backups and logs roll off within 30 days |
 | Data sold? | No |
 
 ---
@@ -283,7 +287,12 @@ answer next to each before filling in the forms.
    serve, and add the provider to this file, the privacy policy and both
    store forms.
 
-7. **DiceBear avatars.** Every member without a profile photo has a
+7. **DiceBear avatars — resolved for the apps (23 Dec 2026).** The apps now
+   draw initials themselves and treat a stored DiceBear URL as "no photo", so
+   the App Store and Play answers need nothing for DiceBear. Still open for
+   the **website** only, where the original note below applies.
+
+   Original note: every member without a profile photo has a
    DiceBear URL as their avatar, with their name in it, so each device that
    shows that member asks `api.dicebear.com` for the image. There is no
    agreement with DiceBear, so it is hard to call it a service provider.
@@ -309,20 +318,17 @@ A reviewer comparing the policy against the declaration is a normal part of
 review, and the two contradicting each other is a worse finding than either
 being incomplete.
 
-**Known mismatches today (16 Dec 2026), for whoever owns those files:**
+**Known mismatches (re-checked 23 Dec 2026): none open.** The four listed on
+16 Dec are fixed:
 
-- The privacy policy says approximate location is "never stored", and the
-  iOS location purpose string (`mobile/app.json`) says location is used
-  "only while you are looking at Nearby" and is "never stored". Both miss
-  "Use my current location" in Add place, which uses the device position and
-  stores it on the new place.
-- The privacy policy does not say that the country is derived from the IP
-  address and kept on the account.
-- The privacy policy's "Who we share it with" lists only the database host,
-  hosting/CDN and email provider (plus Anthropic). It leaves out the push
-  services (Expo, Apple, Google) and DiceBear (question 7).
-- Account deletion (`server/lib/deleteUser.js`) never calls
-  `server/lib/storage.js` `remove()`, so a deleted member's uploaded photos
-  stay in R2 and remain reachable at their URLs. The privacy policy says
-  photos are "permanently erased". Either delete the files as part of account
-  deletion (the fix Play expects) or stop saying so.
+- Location: the privacy policy and the iOS purpose string (`mobile/app.json`)
+  now both cover "Use my current location" in Add place, rounded to about
+  1 km and stored on the new place.
+- Country: the privacy policy now says the country is worked out from the IP
+  address at sign-up and kept on the account.
+- Sharing: "Who we share it with" now names the push services (Expo, Apple,
+  Google) and DiceBear.
+- Account deletion now removes the member's photo files as well as the rows
+  (`server/lib/deleteUser.js`, `storage.removePrefix`). The privacy policy and
+  `/delete-account` say which photo stays: the cover of a place the member
+  added.

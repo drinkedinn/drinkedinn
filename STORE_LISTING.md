@@ -16,8 +16,14 @@ Rules applied throughout:
 - **No comparison to any named social network** anywhere in metadata. Apple
   guideline 5.2.1 covers copycat names and metadata explicitly, and no
   competitor names in keywords.
+- **Nothing about the Innkeeper until it is switched on.** Production has no
+  `ANTHROPIC_API_KEY` yet, so the app hides the Innkeeper. Everything above
+  the "Optional: once the Innkeeper is switched on" section describes that
+  build. Add the optional copy only when the key is set and the Innkeeper
+  answers in the store build.
 
-Character counts below were measured, not estimated. Re-count after any edit.
+Character counts below were measured, not estimated, with newlines counted
+(the stricter way). Re-count after any edit.
 
 ---
 
@@ -36,9 +42,9 @@ Moments, places and people
 
 **Promotional text (iOS, 170 max — can be changed without a new build):**
 ```
-Share the moments worth remembering, keep the places you love and find your people. Ask the Innkeeper, our AI places guide, where to go next.
+Share the moments worth remembering, keep the places you love and find your people. Look back on your trips and make plans together.
 ```
-*(141 characters)*
+*(132 characters)*
 
 **Short description (Play, 80 max):**
 ```
@@ -79,15 +85,12 @@ YOUR PEOPLE
 • Take part in challenges
 • Look back at past moments in Memories
 
-ASK THE INNKEEPER
-The Innkeeper is an AI places guide. Ask it where to go for a birthday dinner, a quiet coffee or a rainy Sunday, and it answers with the places you've rated, visited and saved in mind. It asks your permission before anything is sent to the AI provider, and the rest of DrinkedInn works without it.
-
 SAFETY BUILT IN
 • Report or block from any post, story, comment, profile, message, group or event
 • A Safety Center, including a dedicated child-safety report
 • Posts and comments are screened before they go live, and reports are reviewed by a person
 • Lock the app with Face ID or your fingerprint
-• Delete your account from inside the app, any time
+• Delete your account in the app or on the web, any time
 
 BUILT TO BE PUT DOWN
 • No push notifications between 10pm and 8am, your local time
@@ -97,7 +100,7 @@ BUILT TO BE PUT DOWN
 
 DrinkedInn is for adults only. You must be 18 or older, and older in some countries. Your date of birth is checked when you sign up.
 ```
-*(2,263 characters)*
+*(1,951 characters)*
 
 Where each claim comes from, so it can be re-checked before every submission:
 
@@ -107,28 +110,28 @@ Where each claim comes from, so it can be re-checked before every submission:
 | 24-hour stories | `screens/stories/CreateStoryScreen.js` ("Live for the next 24h") |
 | Cheer, comment, reshare | `components/PostCard.js` |
 | Nearby, Trending, Saved, Visited, Trips, search | `screens/places/PlacesScreen.js`, `usePlaceSegments.js` |
-| Rate, friends who've been, moments from a place, directions | `screens/places/PlaceProfileScreen.js`, `screens/taste/AddRatingScreen.js` |
+| Rate (from a place's page; the + sheet no longer offers it), friends who've been, moments from a place, directions | `screens/places/PlaceProfileScreen.js`, `screens/taste/AddRatingScreen.js` |
 | Add a place | `screens/places/AddPlaceScreen.js` |
 | Connect, Explore, DMs, groups (join or create), events + RSVP, challenges, Memories | `ProfileScreen.js`, `explore/`, `messages/`, `groups/` (incl. `CreateGroupScreen.js`), `events/`, `challenges/`, `memories/` |
-| Innkeeper and its permission step | `screens/sommelier/SommelierScreen.js`, `components/sommelier/AiConsentCard.js` |
-| Report/block everywhere, Safety Center, child-safety report | `hooks/usePostActions.js`, `screens/safety/` |
+| Report/block everywhere, including from a member's profile, Safety Center, child-safety report | `hooks/usePostActions.js`, `screens/ProfileScreen.js` (member menu), `screens/safety/` |
 | Posts and comments screened before publishing | `server/lib/contentFilter.js`, called from `server/routes/posts.js` |
 | App lock | `screens/account/SecurityScreen.js`, `lib/appLock.js` |
-| In-app account deletion | `screens/account/PrivacyScreen.js` |
+| Account deletion in the app and on the web | `screens/account/PrivacyScreen.js`; web `client/src/components/LegalPage.jsx` (`/delete-account`) |
 | Quiet hours 10pm–8am, daily cap (4 pushes) | `server/lib/responsible.js`, applied in `server/lib/push.js` |
 | Choose notifications, turn push off | `screens/account/NotificationSettingsScreen.js` (five types, the email digest, and push per device) |
 | Adults only, per-country minimum | `server/lib/jurisdictions.js`, `server/routes/auth.js` |
 
 Deliberately left out: earned badges (the mobile profile no longer has a
 badges tab, so the feature is not visible in the app), a "map" (Trips is a
-list by country, not a map view), saving posts (the bookmark on a post is
-not stored yet), groups "built around places" (a group is a name and a
-description; it is not linked to a place), "turn any notification off"
-(reshares, mentions and Moment of the Day have no switch of their own; only
-the per-device push switch stops them), and "delete everything you posted"
-(account deletion removes the database rows, but uploaded photo files stay in
-storage — see `LAUNCH_CHECKLIST.md`). Put the last one back only once
-deletion also removes the files.
+list by country, not a map view), saving or bookmarking posts (there is no
+saved-posts feature, and the bookmark button has been taken out of the
+app; "Save places for later" is about places, which are stored), groups
+"built around places" (a group is a name and a description; it is not
+linked to a place), "turn any notification off" (reshares, mentions and
+Moment of the Day have no switch of their own; only the per-device push
+switch stops them), "delete everything you posted" (places you added, and
+their cover photos, stay for other members), and the Innkeeper (see the
+optional section at the end; it is hidden until `ANTHROPIC_API_KEY` is set).
 
 ---
 
@@ -203,14 +206,38 @@ removal; a higher rating than the content strictly needs costs nothing here.
 Six per device size. Show the product doing its job, with real screens from
 the app (seeded demo accounts, not mock-ups).
 
+No Innkeeper screen while it is hidden: a screenshot of a feature the
+reviewer cannot open is a 2.3.1 rejection. The swap for #5 is in the
+optional section at the end.
+
 | # | Screen | Caption |
 |---|---|---|
 | 1 | Home feed | The moments worth remembering |
 | 2 | New moment, with a photo and a place | Share where you were and who with |
 | 3 | Places — Saved or Visited | Keep the places you love |
 | 4 | A place's page — friends who've been | See where your friends have been |
-| 5 | Ask the Innkeeper | Your AI guide to where to go next |
+| 5 | Places — Trips, country by country | Look back on every trip |
 | 6 | Groups or Events | Groups and plans with your people |
+
+**Built so far (23 Dec 2026)** — `store/screenshots/`, real screens from the
+iPhone 17 Pro Max simulator on the seeded demo data, with the stock-photo
+avatars removed so only initials show (see the rules below):
+
+| File | Screen | Caption |
+|---|---|---|
+| `01-home` | Home feed | The moments worth remembering |
+| `02-places` | Places — Nearby | Find the places around you |
+| `03-events` | Events | Make plans with your people |
+
+`app-store-6.9/` holds 1320×2868 JPEGs (App Store 6.9", the one size Apple
+requires), `play-phone/` 1080×1920 JPEGs (Play phone, 9:16). Three meets both
+stores' minimum (Apple 1, Play 2). Rebuild with
+`bash scripts/make-store-screenshots.sh` after adding raws to
+`store/screenshots/raw/` and a line to the script. Still to add from the plan
+above: #2 (new moment), #4 (a place's page) and #5 (Trips) — leave out any
+place whose seed photo shows somewhere else (Shinjuku Gyoen and Cubbon Park
+do; Marine Drive's was removed), and any screen with emoji until it can be
+captured where emoji render (the simulator used here drew them as boxes).
 
 **Rules for the images themselves** — screenshots are reviewed as marketing:
 
@@ -236,14 +263,7 @@ purchases and no ads. The app does not sell, promote or advertise alcohol.
 DEMO ACCOUNT
   Email:    [create a fresh reviewer account]
   Password: [set one]
-The account has seeded content so the feed is not empty.
-
-AI FEATURE (guideline 5.1.2(i))
-  Account → Ask the Innkeeper is an AI places guide powered by Anthropic.
-  Before the first message it lists what will be sent to Anthropic (the
-  member's name and headline, the places they rated with their notes,
-  visited and saved, and their messages) and asks for permission. Nothing
-  is sent until the member allows it. The rest of the app works without it.
+The account is over 25 and has seeded content so the feed is not empty.
 
 MODERATION AND SAFETY (guideline 1.2)
   • Filtering: posts and comments pass a server-side filter before they
@@ -272,10 +292,13 @@ AGE (adults only)
   alcohol, so the minimum follows the local legal drinking age.
 
 ACCOUNT DELETION (guideline 5.1.1(v))
-  Account → Privacy & data → Delete my account. Requires the account
-  password and permanently erases the member's profile, posts, comments,
-  stories, messages, ratings and connections.
+  Profile tab (opens Account) → Privacy & data → Delete my account.
+  Requires the account password and permanently erases the member's
+  profile, posts, comments, stories, messages, ratings, connections and
+  uploaded photos. It can also be done on the web, without the app, at
+  https://www.drinkedinn.com/delete-account
 ```
+*(2,276 characters; App Store Connect allows 4,000)*
 
 Before pasting: if a real age-verification provider is configured (see
 `LAUNCH_CHECKLIST.md`), you may add "Optional additional age verification is
@@ -297,16 +320,20 @@ proves it, and the open questions for the owner. Summary only:
 - **The Innkeeper sends personal data to Anthropic**, an AI provider: the
   member's name and headline, up to 25 rated places with their notes, 20
   visited and 15 saved places, and the conversation. Only after the member
-  allows it. Whether that counts as "sharing" on Play is an open question
-  for the owner — see `DATA_SAFETY.md`.
-- **Default avatars send members' names to DiceBear**, a third-party image
-  service, for every member without a profile photo. Fix it in code or
-  declare it before submitting — see `DATA_SAFETY.md`, question 7.
+  allows it, and only once `ANTHROPIC_API_KEY` is set; while the Innkeeper
+  is hidden nothing is sent. The code ships in the build, so keep the
+  declaration either way: over-declaring is the safe side of a mismatch.
+  Whether it counts as "sharing" on Play is an open question for the owner
+  — see `DATA_SAFETY.md`.
+- Default avatars: the apps draw initials on the device and send nothing to
+  DiceBear (fixed 23 Dec 2026), so there is nothing to declare for it in the
+  store forms. The website still uses DiceBear; see `DATA_SAFETY.md`, question 7.
 - Not collected: contacts, precise location, advertising ID, health, financial
   or payment data, browsing history.
 - **Data is not sold. No data is used for tracking or advertising.**
 - Data is encrypted in transit. Members can delete their account and data
-  in-app.
+  in the app, or on the web at `https://www.drinkedinn.com/delete-account`
+  (which also gives privacy@drinkedinn.com for anyone who cannot sign in).
 
 ---
 
@@ -318,9 +345,55 @@ proves it, and the open questions for the owner. Summary only:
 | Terms of use | `https://www.drinkedinn.com/terms` |
 | Support (iOS needs a web URL) | `https://www.drinkedinn.com/guidelines` — every legal page shows the support address, hello@drinkedinn.com |
 | Marketing | `https://www.drinkedinn.com` |
-| Account deletion (Play) | `https://www.drinkedinn.com/privacy` — see the open item in `LAUNCH_CHECKLIST.md` |
+| Account deletion (Play) | `https://www.drinkedinn.com/delete-account` — names DrinkedInn, gives the in-app steps, lets a member delete on the web, gives privacy@drinkedinn.com for anyone who cannot sign in, and lists what is deleted and kept |
 | Child safety standards (Play) | `https://www.drinkedinn.com/child-safety`, contact childsafety@drinkedinn.com |
 
-The legal pages must be reachable without an account or the age gate, and the
-privacy policy that is live on `www.drinkedinn.com` must already include the
-Innkeeper / Anthropic paragraph when you submit.
+The legal pages and `/delete-account` must be reachable without an account or
+the age gate (they are routed outside it in `client/src/main.jsx`). The
+`/delete-account` page only exists once the web app is deployed: open the URL
+in a private window before you paste it into Play Console. The privacy policy
+live on `www.drinkedinn.com` must already include the Innkeeper / Anthropic
+paragraph when you submit (it does in the code; it is true whether or not the
+Innkeeper is switched on, because it says "only if you use it").
+
+---
+
+## Optional: once the Innkeeper is switched on
+
+> **Do not use anything in this section yet.** Use it only when all of these
+> are true: `ANTHROPIC_API_KEY` is set on the Worker; signed in as the
+> reviewer on the store build, Ask the Innkeeper appears and gives a real
+> answer; and an Innkeeper reply can be reported in the app (see
+> `LAUNCH_CHECKLIST.md`). Until then the app hides the Innkeeper, and
+> advertising it is a guideline 2.1 / 2.3.1 rejection.
+
+**Promotional text** (replaces the one at the top):
+```
+Share the moments worth remembering, keep the places you love and find your people. Ask the Innkeeper, our AI places guide, where to go next.
+```
+*(141 characters)*
+
+**Description:** insert this, followed by a blank line, between the
+YOUR PEOPLE list and SAFETY BUILT IN:
+```
+ASK THE INNKEEPER
+The Innkeeper is an AI places guide. Ask it where to go for a birthday dinner, a quiet coffee or a rainy Sunday, and it answers with the places you've rated, visited and saved in mind. It asks your permission before anything is sent to the AI provider, and the rest of DrinkedInn works without it.
+```
+*(317 characters including the blank line; the description becomes 2,268)*
+
+**Screenshot #5:** swap Trips for **Ask the Innkeeper**, caption "Your AI
+guide to where to go next".
+
+**Review notes:** insert this after the DEMO ACCOUNT block:
+```
+AI FEATURE (guideline 5.1.2(i))
+  Account → Ask the Innkeeper is an AI places guide powered by Anthropic.
+  Before the first message it lists what will be sent to Anthropic (the
+  member's name and headline, the places they rated with their notes,
+  visited and saved, and their messages) and asks for permission. Nothing
+  is sent until the member allows it. The rest of the app works without it.
+```
+*(399 characters including the blank line after it; the review notes become 2,675)*
+
+**Claims table:** add the row "Innkeeper and its permission step |
+`screens/sommelier/SommelierScreen.js`, `components/sommelier/AiConsentCard.js`".

@@ -25,7 +25,8 @@ if (!url) { console.error('TURSO_DB_URL is not set'); process.exit(1); }
 // category is free text; mobile/src/components/places/placeUtils.js regex-maps
 // it to an Ionicon, so these words are chosen to hit that map.
 const PLACES = [
-  ['Marine Drive Promenade',   'Viewpoint',   'Mumbai',    'India',    18.9435, 72.8234, 'https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=600&q=80'],
+  // No photo: the one used here showed the Gateway of India, not Marine Drive.
+  ['Marine Drive Promenade',   'Viewpoint',   'Mumbai',    'India',    18.9435, 72.8234, ''],
   ['Kala Ghoda Cafe',          'Cafe',        'Mumbai',    'India',    18.9280, 72.8320, ''],
   ['Chapel Road Kitchen',      'Restaurant',  'Mumbai',    'India',    19.0600, 72.8300, ''],
   ['Carter Road Terrace',      'Rooftop',     'Mumbai',    'India',    19.0680, 72.8200, ''],
