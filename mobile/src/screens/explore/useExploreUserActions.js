@@ -1,11 +1,11 @@
 // src/screens/explore/useExploreUserActions.js
 // Report / block for a *member* — the person rows in search results and in the
-// "People to pour with" rail.
+// "People to follow" rail, and the ••• at the top of another member's profile.
 //
-// A profile row is user-generated content too (name, title, photo), and the
-// profile screen it links to has no reporting path of its own, so the
-// affordance has to live here or it doesn't exist at all. App Store 1.2 and
-// Play's UGC policy both require it.
+// A profile is user-generated content too (name, title, bio, photo), and a
+// member with no posts has nothing else on their profile to report, so the
+// profile itself needs the affordance. App Store 1.2 and Play's UGC policy
+// both require it.
 //
 // Reasons go through showReportSheet — six of them would be silently cut to
 // three by Alert.alert on Android.
@@ -16,6 +16,7 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import track from '../../lib/track';
 
 const REASONS = [
@@ -24,10 +25,11 @@ const REASONS = [
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Inappropriate profile' },
   { key: 'underage', label: 'Appears to be under age' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
-export default function useExploreUserActions({ onBlocked } = {}) {
+export default function useExploreUserActions({ onBlocked, surface = 'explore' } = {}) {
   const { user } = useAuth();
   const toast = useToast();
 
@@ -49,13 +51,13 @@ export default function useExploreUserActions({ onBlocked } = {}) {
           target_id: person.id,
           reason,
         });
-        track('report_submitted', { surface: 'explore', target_type: 'user' });
-        toastRef.current?.show('Reported. Our team will review it.', 'success');
+        track('report_submitted', { surface, target_type: 'user' });
+        toastRef.current?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toastRef.current?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }
     },
-    []
+    [surface]
   );
 
   const block = useCallback(

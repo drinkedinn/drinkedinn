@@ -17,16 +17,13 @@ import secureStore from './lib/secureStore';
 
 // The API host.
 //
-// www.drinkedinn.com is STILL the old Vercel deployment: it answers /api/places
-// with text/html (the SPA fallback) and its /api/health has no `runtime` field,
-// so it predates the Cloudflare migration and every endpoint added since.
-// Pointing the app there meant Places, Memories, Trips, the interests step and
-// the whole Admin OS returned "not found" — nothing was wrong with the client.
-//
-// Until the custom domain is cut over to the Worker, target the Worker
-// directly. EXPO_PUBLIC_API_ORIGIN overrides this for local work.
+// www.drinkedinn.com (app and /api) is served by the Cloudflare Worker:
+// verified 16 Dec 2026, /api/health reports "runtime":"workers" with no
+// x-vercel-id. Only the bare domain still passes through Vercel, which
+// redirects to www — and a redirect drops the Authorization header, so the
+// app must always use www. EXPO_PUBLIC_API_ORIGIN overrides this for local work.
 export const ORIGIN =
-  process.env.EXPO_PUBLIC_API_ORIGIN || 'https://drinkedinn.madasales15.workers.dev';
+  process.env.EXPO_PUBLIC_API_ORIGIN || 'https://www.drinkedinn.com';
 export const BASE = `${ORIGIN}/api`;
 
 const api = axios.create({
@@ -66,16 +63,46 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// Calls that check a password the member has just typed: deleting the account
+// and changing the password. Older servers answer a wrong password on these
+// with 401, and every 401 used to mean "session over": one typo logged the
+// member out, and on the deletion screen that read as "deleting my account is
+// broken". Current servers answer 403, which never logs anyone out and whose
+// message (403 below) is shown as the server wrote it.
+const PASSWORD_CHECKS = [
+  { method: 'delete', path: /^\/users\/me\/?$/ },
+  { method: 'post', path: /^\/auth\/change-password\/?$/ },
+];
+
+// A 401 on those calls is a wrong password only when the server says so. The
+// auth middleware's own 401s ("Unauthorized", "Token revoked", a suspension or
+// ban) still end the session, whichever route they came from.
+function isWrongPassword(err) {
+  if (err.response?.status !== 401) return false;
+  const method = String(err.config?.method || '').toLowerCase();
+  const path = String(err.config?.url || '').replace(BASE, '').split('?')[0];
+  if (!PASSWORD_CHECKS.some((c) => c.method === method && c.path.test(path))) return false;
+  if (err.response?.data?.code) return false;
+  return /password is incorrect/i.test(String(err.response?.data?.error || ''));
+}
+
+// A suspension or ban ends the session with a reason the member needs to read.
+const ACCOUNT_BLOCKS = new Set(['account_suspended', 'account_banned']);
+
 // User-facing messages only — never echo raw server internals.
 function safeMessage(err) {
   const status = err.response?.status;
   const serverMsg = err.response?.data?.error;
+  if (isWrongPassword(err)) return 'That password is incorrect.';
+  if (status === 401 && ACCOUNT_BLOCKS.has(err.response?.data?.code) && typeof serverMsg === 'string') {
+    return serverMsg;
+  }
   if (status === 401) return 'Your session expired. Sign in again.';
   if (status === 403) return serverMsg || "You don't have access to that.";
   if (status === 404) return 'Not found.';
   if (status === 409) return serverMsg || 'That already exists.';
   if (status === 429) return 'Too many attempts. Try again in a few minutes.';
-  if (status >= 500) return 'The bar is having a moment. Try again shortly.';
+  if (status >= 500) return 'Something went wrong on our side. Try again shortly.';
   if (err.code === 'ECONNABORTED') return 'That took too long. Check your connection.';
   if (!err.response) return 'No connection. Check your network.';
   return typeof serverMsg === 'string' ? serverMsg : 'Something went wrong.';
@@ -84,7 +111,7 @@ function safeMessage(err) {
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401 && onUnauthorized) onUnauthorized();
+    if (err.response?.status === 401 && onUnauthorized && !isWrongPassword(err)) onUnauthorized();
     err.safeMessage = safeMessage(err);
     return Promise.reject(err);
   }

@@ -14,17 +14,13 @@ import { mediaUrl } from '../../api';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, type } from '../../theme/tokens';
 import { Icon, Bounce, Shimmer, EmptyState } from '../../components/ui';
+import { parseServerDate } from '../../lib/time';
 
 /* ── time / text helpers ─────────────────────────────────────────────────── */
 
 // SQLite hands back "YYYY-MM-DD HH:MM:SS" in UTC. Safari/Hermes will not parse
 // that without the T and the Z, and a bad parse renders "NaN" in the UI.
-export function parseDate(ts) {
-  if (!ts) return null;
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
-  return isNaN(d.getTime()) ? null : d;
-}
+export const parseDate = parseServerDate;
 
 export function timeAgo(ts) {
   const d = parseDate(ts);
@@ -53,12 +49,6 @@ export function plural(n, one, many) {
   return `${v} ${v === 1 ? one : many || `${one}s`}`;
 }
 
-// Scores are stored 0–10 in half steps (server/routes/ratings.js, ScoreControl).
-export function scoreText(value) {
-  const n = Number(value);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
 
 /* ── countries ───────────────────────────────────────────────────────────── */
 
@@ -127,7 +117,10 @@ export function chunk(list, n) {
 /* ── building blocks ─────────────────────────────────────────────────────── */
 
 /** Image with a themed fallback tile — never a blank hole while loading. */
-export function Thumb({ uri, width, height, round = radius.md, icon = 'wine-outline', iconSize = 20 }) {
+// Default placeholder is a PLACE, not a glass. This defaulted to
+// 'wine-outline', so every missing image anywhere a Thumb is used drew a
+// wine glass — the most common fallback in the app pointing at a drink.
+export function Thumb({ uri, width, height, round = radius.md, icon = 'location-outline', iconSize = 20 }) {
   const { t } = useTheme();
   const src = mediaUrl(uri);
   const box = { width, height, borderRadius: round, backgroundColor: t.surfaceAlt };

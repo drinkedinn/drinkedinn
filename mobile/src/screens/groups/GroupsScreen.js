@@ -181,7 +181,7 @@ export default function GroupsScreen({ navigation }) {
     <Screen>
       <Header
         title="Groups"
-        subtitle="Communities around what you drink"
+        subtitle="Communities around where you go"
         onBack={() => navigation.goBack()}
         right={rightAction}
         border={false}
@@ -275,7 +275,7 @@ export default function GroupsScreen({ navigation }) {
               <EmptyState
                 icon="people-outline"
                 title="No groups yet"
-                body="Start one for the drink you know best — the room fills up fast."
+                body="Start one for the place you know best — the room fills up fast."
                 actionLabel="Start a group"
                 onAction={openCreate}
               />

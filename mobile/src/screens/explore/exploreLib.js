@@ -8,10 +8,11 @@
 //     (no zone marker). Feeding that straight to new Date() is parsed as LOCAL
 //     time on Android, which shifts every timestamp by the viewer's offset and
 //     quietly moves Friday-night moments into Thursday. Every parse goes
-//     through parseDate() below, which normalises it the same way PostCard and
-//     PostDetailScreen already do.
+//     through parseDate() below, which is the shared lib/time parser.
 //   - posts.place_id exists but is nullable, and posts.location is free text.
 //     A "city" scope therefore has to match on either.
+
+import { parseServerDate } from '../../lib/time';
 
 const DAY_MS = 86_400_000;
 
@@ -22,12 +23,7 @@ export const WEEKEND_WINDOW_DAYS = 30;
 const WEEKEND_DAYS = new Set([5, 6, 0]);
 
 /** Parse a server timestamp. Returns null for anything unusable. */
-export function parseDate(ts) {
-  if (!ts) return null;
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+export const parseDate = parseServerDate;
 
 export const cheerCount = (post) => Number(post?.cheer_count) || 0;
 

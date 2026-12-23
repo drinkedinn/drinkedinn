@@ -130,7 +130,7 @@ export default function PlacesAdmin({ permissions = null, role = null }) {
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="e.g. Rooftop, Wine Bar, Lisbon"
+              placeholder="e.g. Rooftop, Café, Lisbon"
               style={{ ...inputStyle, width: '100%' }}
             />
           </div>

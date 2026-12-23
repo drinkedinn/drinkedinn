@@ -15,13 +15,14 @@ import { Screen, Header, Icon, Avatar, Bounce, EmptyState, FadeIn, useToast } fr
 import { PostSkeleton } from '../components/ui/Skeleton';
 import PostCard from '../components/PostCard';
 import { navigateByName } from '../lib/nav';
+import useCommentActions from './useCommentActions';
+import usePostActions from '../hooks/usePostActions';
+import { parseServerDate } from '../lib/time';
 
 function timeAgo(ts) {
-  if (!ts) return '';
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z');
+  const d = parseServerDate(ts);
+  if (!d) return '';
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (isNaN(s) || s < 0) return '';
   if (s < 60) return 'now';
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86400) return `${Math.floor(s / 3600)}h`;
@@ -87,6 +88,21 @@ export default function PostDetailScreen({ navigation, route }) {
   const { t } = useTheme();
   const { user } = useAuth();
   const toast = useToast();
+  // Comments were the only UGC surface in the app with no report or block
+  // affordance, while the published Child Safety Standards said otherwise.
+  const { openCommentMenu } = useCommentActions({
+    onAuthorBlocked: (authorId) =>
+      setComments((list) => list.filter((c) => String(c.user_id) !== String(authorId))),
+  });
+  // The post's own ••• — report or block from here, or delete if it's yours.
+  // The feed's menu, so every surface files the same report. Once the moment is
+  // deleted or its author blocked there is nothing left to show, so leave.
+  const { openMenu: openPostMenu } = usePostActions({
+    onRemoved: () => {
+      if (navigation.canGoBack?.()) navigation.goBack();
+      else navigateByName(navigation, 'Home');
+    },
+  });
 
   const incoming = route.params?.post || {};
   const postId = incoming.id;
@@ -154,7 +170,7 @@ export default function PostDetailScreen({ navigation, route }) {
 
   return (
     <Screen edges={['top']}>
-      <Header title="Pour" onBack={() => navigation.goBack()} />
+      <Header title="Moment" onBack={() => navigation.goBack()} />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -176,6 +192,7 @@ export default function PostDetailScreen({ navigation, route }) {
                   <PostCard
                     post={post}
                     onOpen={() => {}}
+                    onReport={openPostMenu}
                     onProfile={(uid) =>
                       uid === user?.id ? navigateByName(navigation, 'Profile') : navigation.navigate('User', { userId: uid })
                     }
@@ -204,7 +221,21 @@ export default function PostDetailScreen({ navigation, route }) {
                   <View style={[styles.bubble, { backgroundColor: t.surface, borderColor: t.border }]}>
                     <View style={styles.bubbleHead}>
                       <Text style={[type.label, { color: t.text }]}>{item.name}</Text>
-                      <Text style={[type.caption, { color: t.textMuted }]}>{timeAgo(item.created_at)}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Text style={[type.caption, { color: t.textMuted }]}>{timeAgo(item.created_at)}</Text>
+                        {/* Apple 1.2 and Play UGC both require report AND block to be
+                            reachable from the content itself, not only from a profile. */}
+                        <Bounce
+                          haptic="light"
+                          scaleTo={0.9}
+                          onPress={() => openCommentMenu(item)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Options for ${item.name}'s comment`}
+                          hitSlop={10}
+                        >
+                          <Icon name="ellipsis-horizontal" size={15} color={t.textMuted} />
+                        </Bounce>
+                      </View>
                     </View>
                     <Text style={[type.body, { color: t.textSecondary, lineHeight: 20, marginTop: 3 }]}>
                       {item.content}

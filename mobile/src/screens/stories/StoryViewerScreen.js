@@ -33,6 +33,7 @@ import { markSeen } from '../../components/stories/seenStore';
 import { tap as tapHaptic } from '../../ui/haptics';
 import track from '../../lib/track';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, isChildSafetyReason, reportSentMessage } from '../../components/safety/reportCatalog';
 
 const STORY_MS = 5000;
 
@@ -235,10 +236,11 @@ export default function StoryViewerScreen({ navigation, route }) {
           const key = await showReportSheet({
             title: "What's wrong with it?",
             reasons: [
-              { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+              { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
               { key: 'harassment',      label: 'Harassment or hate' },
               { key: 'spam',            label: 'Spam or scam' },
               { key: 'inappropriate',   label: 'Sexual or violent content' },
+              CHILD_SAFETY_REASON,
               { key: 'other',           label: 'Something else' },
             ],
           });
@@ -267,9 +269,13 @@ export default function StoryViewerScreen({ navigation, route }) {
       await api.post('/reports', {
         target_type: 'user',
         target_id: currentStory.user_id,
-        reason: `story:${currentStory.id}:${reason}`,
+        // A child-safety report must START with "csae" for the server to raise
+        // it to P0, so its key leads instead of the story prefix.
+        reason: isChildSafetyReason(reason)
+          ? `${reason}:story:${currentStory.id}`
+          : `story:${currentStory.id}:${reason}`,
       });
-      toast?.show('Reported. Our team will review it.', 'success');
+      toast?.show(reportSentMessage(reason), 'success');
     } catch (e) {
       // Do not surface the raw error — a 404 could otherwise leak that the
       // author already blocked this viewer.
@@ -284,7 +290,7 @@ export default function StoryViewerScreen({ navigation, route }) {
     const name = currentStory.name || 'this member';
     Alert.alert(
       `Block ${name}?`,
-      `You won't see ${name}'s pours or moments, and they won't see yours.`,
+      `You won't see ${name}'s moments or moments, and they won't see yours.`,
       [
         { text: 'Cancel', style: 'cancel', onPress: () => resume() },
         {
@@ -317,7 +323,7 @@ export default function StoryViewerScreen({ navigation, route }) {
   if (!currentGroup || !currentStory) return null;
 
   const image = mediaUrl(currentStory.image_url || currentStory.image || null);
-  const drink = currentStory.drink || '🍹';
+  const drink = currentStory.drink || '✨';
   const caption = currentStory.caption || null;
 
   // Deterministic gradient per story id so it stays put across advances.

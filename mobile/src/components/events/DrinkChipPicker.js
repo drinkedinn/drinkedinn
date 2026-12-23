@@ -1,6 +1,6 @@
 // src/components/events/DrinkChipPicker.js
-// A compact drink-type picker for the events composer. Zero-proof and low-ABV
-// options sit alongside the boozy ones — never as an afterthought.
+// A compact "what to expect" picker for the events composer (the value is
+// still stored in the event's `drink` field).
 
 import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
@@ -8,18 +8,19 @@ import { useTheme } from '../../theme/ThemeContext';
 import { radius, type } from '../../theme/tokens';
 import { Bounce } from '../ui';
 
-// A wide, honest set. Zero-proof leads.
+// What the event is ABOUT, not what is served. This was ten drink chips on
+// the create-event form.
 const CHIPS = [
-  { key: '🍹', label: 'Zero-proof' },
-  { key: '🍵', label: 'Low & slow' },
-  { key: '🍷', label: 'Wine' },
-  { key: '🍺', label: 'Beer' },
-  { key: '🍸', label: 'Cocktails' },
-  { key: '🥃', label: 'Whisky' },
-  { key: '🥂', label: 'Bubbles' },
+  { key: '🍽️', label: 'Food' },
+  { key: '🎶', label: 'Music' },
+  { key: '🌇', label: 'Views' },
+  { key: '🎨', label: 'Art' },
+  { key: '🧭', label: 'Exploring' },
+  { key: '👥', label: 'Meeting people' },
   { key: '☕', label: 'Coffee' },
-  { key: '🍶', label: 'Sake' },
   { key: '🫖', label: 'Tea' },
+  { key: '🌙', label: 'Late' },
+  { key: '🎉', label: 'Celebration' },
 ];
 
 export default function DrinkChipPicker({ value, onChange }) {

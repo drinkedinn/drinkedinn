@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { requireAuth: auth, requireAdmin } = require('../middleware/auth');
+const { TARGET_COLUMNS, withTargetFlags } = require('./moderation');
 
 const router = express.Router();
 
@@ -9,9 +10,21 @@ const router = express.Router();
 // every content type the app renders, not just the three it started with.
 // 'ai_output' covers Innkeeper responses (Play's generative-AI policy requires
 // an in-app way to flag problematic generated content).
+//
+// 'group_post' carries a group_posts id. Group posts used to be reported as
+// 'post', which the queue read from the feed's posts table, so a moderator saw
+// whichever feed post shared the number. 'post' is still accepted, and still
+// means the posts table.
+//
+// 'rating' carries a place_ratings id: a rating's note is free text every
+// visitor to a place reads, so it needs a report path like any other post.
+//
+// Every type here must have an entry in TARGETS (routes/moderation.js) so the
+// queue can show it and an outcome can act on it; ai_output is the one
+// exception, because a generated reply is not stored.
 const TARGET_TYPES = [
   'post', 'user', 'comment', 'story', 'message',
-  'group', 'group_post', 'event', 'place', 'ai_output',
+  'group', 'group_post', 'event', 'place', 'rating', 'ai_output',
 ];
 
 // Child sexual abuse and exploitation. Play requires a dedicated in-app
@@ -64,13 +77,21 @@ router.post('/child-safety', auth, async (req, res) => {
   if (!details || String(details).trim().length < 10) {
     return res.status(400).json({ error: 'Please describe what you saw so the team can act on it.' });
   }
+  // An id only means something next to the type it came with. An unknown type
+  // used to be filed as 'user' while KEEPING its id, so a post id became "the
+  // account with that number". Now that a ban carries itself out against
+  // whoever the target names, that would put an unrelated member in front of
+  // the moderator as the one to ban. With no usable type the report keeps the
+  // reporter's account of it and points at nothing (target 0).
+  const knownType = TARGET_TYPES.includes(target_type);
+  const id = Number(target_id);
   try {
     await db.run(
       'INSERT INTO reports (reporter_id, target_type, target_id, reason, status) VALUES (?, ?, ?, ?, ?)',
       [
         req.user.id,
-        TARGET_TYPES.includes(target_type) ? target_type : 'user',
-        Number.isInteger(+target_id) ? +target_id : 0,
+        knownType ? target_type : 'user',
+        knownType && Number.isInteger(id) && id > 0 ? id : 0,
         `${CSAE_REASON}: ${String(details).slice(0, 1000)}`,
         'pending',
       ]
@@ -87,14 +108,17 @@ router.post('/child-safety', auth, async (req, res) => {
 // Admin: view reports
 router.get('/', auth, requireAdmin, async (req, res) => {
   try {
+    // post_content/post_id stay for the older admin page that reads them; the
+    // target_* columns describe the reported thing for every type.
     const reports = await db.all(`
       SELECT r.*, u.name as reporter_name, u.avatar as reporter_avatar,
         CASE WHEN r.target_type = 'post' THEN (SELECT content FROM posts WHERE id = r.target_id) ELSE NULL END as post_content,
-        r.target_id as post_id
+        r.target_id as post_id,
+        ${TARGET_COLUMNS}
       FROM reports r JOIN users u ON r.reporter_id = u.id
       ORDER BY r.created_at DESC LIMIT 50
     `);
-    res.json(reports);
+    res.json(reports.map(withTargetFlags));
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch reports' });
   }
@@ -112,3 +136,4 @@ router.put('/:id', auth, requireAdmin, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.TARGET_TYPES = TARGET_TYPES;

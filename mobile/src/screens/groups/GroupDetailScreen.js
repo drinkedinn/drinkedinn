@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -37,7 +38,7 @@ function GroupHero({ group, onToggleJoin, joining, isOwner }) {
   return (
     <View style={styles.hero}>
       <View style={[styles.cover, { backgroundColor: t.accentSoft, borderColor: t.accentBorder }]}>
-        <Text style={{ fontSize: 60 }}>{group?.drink_type || '🥃'}</Text>
+        <Text style={{ fontSize: 60 }}>{group?.drink_type || '✨'}</Text>
       </View>
 
       <Text style={[type.h1, { color: t.text, marginTop: 16 }]} numberOfLines={2}>
@@ -237,17 +238,18 @@ export default function GroupDetailScreen({ navigation, route }) {
     const hostName = group.creator_name || 'the host';
     const hostId = group.created_by;
     const reasons = [
-      { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+      { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
       { key: 'harassment', label: 'Harassment or hate' },
       { key: 'spam', label: 'Spam or scam' },
       { key: 'inappropriate', label: 'Sexual or violent content' },
+      CHILD_SAFETY_REASON,
       { key: 'other', label: 'Something else' },
     ];
 
     const sendReport = async (reason) => {
       try {
         await api.post('/reports', { target_type: 'user', target_id: hostId, reason });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toast?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }
@@ -261,7 +263,7 @@ export default function GroupDetailScreen({ navigation, route }) {
     const blockHost = () => {
       Alert.alert(
         `Block ${hostName}?`,
-        `You won't see ${hostName}'s pours or the rooms they host, and they won't see yours.`,
+        `You won't see ${hostName}'s moments or the rooms they host, and they won't see yours.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -304,7 +306,7 @@ export default function GroupDetailScreen({ navigation, route }) {
         {isMember ? (
           <GroupComposer
             groupId={group.id}
-            groupDrink={group.drink_type || '🥃'}
+            groupDrink={group.drink_type || '✨'}
             onPosted={onPosted}
           />
         ) : (
@@ -319,7 +321,7 @@ export default function GroupDetailScreen({ navigation, route }) {
           <Text
             style={[type.overline, { color: t.textMuted, textTransform: 'uppercase', marginLeft: 16, marginBottom: 8 }]}
           >
-            Recent pours
+            Recent moments
           </Text>
         )}
       </View>
@@ -393,8 +395,8 @@ export default function GroupDetailScreen({ navigation, route }) {
           ListEmptyComponent={
             posts.length === 0 && group ? (
               <EmptyState
-                icon="wine-outline"
-                title="Nothing poured yet"
+                icon="chatbubbles-outline"
+                title="Nothing shared yet"
                 body={
                   isMember
                     ? 'Be the first to share a moment with this group.'

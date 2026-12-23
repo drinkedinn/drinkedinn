@@ -3,14 +3,13 @@ import { useState, useRef, useEffect } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-
-const DRINKS = ['🥃', '🍺', '🍷', '🍹', '🥂', '🍸', '🍶', '🧉'];
+import { MOMENTS, DEFAULT_MOMENT } from '../lib/interests';
 
 export default function PostModal({ onClose, onPosted }) {
   const { user } = useAuth();
   const { t } = useTheme();
   const [text, setText] = useState('');
-  const [drink, setDrink] = useState('🥃');
+  const [drink, setDrink] = useState(DEFAULT_MOMENT);
   const [location, setLocation] = useState('');
   const [locationCoords, setLocationCoords] = useState(null); // {lat, lng}
   const [locationQuery, setLocationQuery] = useState('');
@@ -104,7 +103,7 @@ export default function PostModal({ onClose, onPosted }) {
         boxShadow: t.shadowLg,
       }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <div style={{ fontWeight: 700, fontSize: 18, color: t.text }}>Pour a Story ✍️</div>
+          <div style={{ fontWeight: 700, fontSize: 18, color: t.text }}>Share a moment ✍️</div>
           <button onClick={onClose} style={{ background: 'none', border: 'none', color: t.textMuted, fontSize: 22, cursor: 'pointer', lineHeight: 1, transition: 'color 0.2s' }}
             onMouseEnter={e => e.target.style.color = t.danger}
             onMouseLeave={e => e.target.style.color = t.textMuted}
@@ -131,12 +130,14 @@ export default function PostModal({ onClose, onPosted }) {
           onBlur={e => { e.target.style.borderColor = t.border; }}
         />
 
-        {/* Drink picker */}
+        {/* Moment picker (sent in the `drink` field) */}
         <div style={{ marginTop: 14 }}>
-          <div style={{ fontSize: 12, color: t.textMuted, marginBottom: 8 }}>Share a moment</div>
+          <div style={{ fontSize: 12, color: t.textMuted, marginBottom: 8 }}>
+            What made it? <span style={{ color: t.text, fontWeight: 600 }}>{MOMENTS.find(m => m.emoji === drink)?.label}</span>
+          </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {DRINKS.map(d => (
-              <button key={d} onClick={() => setDrink(d)} style={{
+            {MOMENTS.map(({ emoji: d, label }) => (
+              <button key={d} title={label} aria-label={label} onClick={() => setDrink(d)} style={{
                 fontSize: 22, background: drink === d ? t.accentSoft : t.inputBg,
                 border: `2px solid ${drink === d ? t.accent : t.border}`,
                 borderRadius: 10, padding: '6px 10px', cursor: 'pointer',
@@ -304,7 +305,7 @@ export default function PostModal({ onClose, onPosted }) {
             boxShadow: text.trim() && !loading ? '0 4px 16px rgba(245,166,35,0.35)' : 'none',
             transition: 'all 0.2s',
           }}>
-            {loading ? 'Pouring…' : 'Pour It 🍺'}
+            {loading ? 'Posting…' : 'Post'}
           </button>
         </div>
       </div>

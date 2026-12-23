@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureLibraryAccess } from '../../lib/photoAccess';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -19,7 +20,7 @@ import track from '../../lib/track';
 
 const MAX = 500;
 
-export default function GroupComposer({ groupId, groupDrink = '🥃', onPosted }) {
+export default function GroupComposer({ groupId, groupDrink = '✨', onPosted }) {
   const { t } = useTheme();
   const { user } = useAuth();
   const toast = useToast();
@@ -34,13 +35,13 @@ export default function GroupComposer({ groupId, groupDrink = '🥃', onPosted }
     try {
       const perm = fromCamera
         ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+        : await ensureLibraryAccess();
       if (!perm.granted) {
         toast?.show(fromCamera ? 'Camera access is needed.' : 'Photo access is needed.', 'error');
         return;
       }
       const opts = {
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         quality: 0.8,
         allowsEditing: true,
         aspect: [4, 3],
@@ -56,7 +57,7 @@ export default function GroupComposer({ groupId, groupDrink = '🥃', onPosted }
 
   const addPhoto = useCallback(() => {
     if (image) { setImage(null); return; }
-    Alert.alert('Add a photo', 'Show the group the glass.', [
+    Alert.alert('Add a photo', 'Show the group the moment.', [
       { text: 'Take photo', onPress: () => pickImage(true) },
       { text: 'Choose from library', onPress: () => pickImage(false) },
       { text: 'Cancel', style: 'cancel' },

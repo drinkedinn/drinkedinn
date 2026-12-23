@@ -12,7 +12,7 @@ import { ORIGIN } from '../../api';
 /** target_type values the server accepts. Anything else is a 400. */
 export const TARGET_TYPES = [
   'post', 'user', 'comment', 'story', 'message',
-  'group', 'group_post', 'event', 'place', 'ai_output',
+  'group', 'group_post', 'event', 'place', 'rating', 'ai_output',
 ];
 
 // Reasons for member content and member profiles already live beside the
@@ -27,7 +27,7 @@ export const TARGET_TYPES = [
  */
 export const AI_REASONS = [
   { key: 'unsafe_advice', label: 'Unsafe or harmful advice' },
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'inaccurate', label: 'Wrong or misleading' },
   { key: 'harassment', label: 'Hateful or demeaning' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
@@ -37,6 +37,21 @@ export const AI_REASONS = [
 
 /** True for any reason the server will treat as a P0 child-safety report. */
 export const isChildSafetyReason = (key) => String(key || '').toLowerCase().startsWith('csae');
+
+/**
+ * The child-safety reason for member content. Every in-app report list carries
+ * it — posts, comments, stories, messages, groups, group posts, events,
+ * profiles, places and memories — because the published Child Safety Standards
+ * say child safety is a category in every report menu. The key keeps the
+ * server's csae prefix (P0, never deduplicated), so callers must send the KEY
+ * as the reason, or a string that starts with it — never the label.
+ */
+export const CHILD_SAFETY_REASON = { key: 'csae', label: 'Involves or endangers a child' };
+
+/** The confirmation after a report: a child-safety report says where it went. */
+export function reportSentMessage(reason, fallback = 'Reported. Our team will review it.') {
+  return isChildSafetyReason(reason) ? 'Sent to the safety team. Thank you for telling us.' : fallback;
+}
 
 export const SAFETY_EMAIL = 'childsafety@drinkedinn.com';
 

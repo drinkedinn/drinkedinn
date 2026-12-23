@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, ScrollView, StyleSheet, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import api from '../../api';
+import secureStore from '../../lib/secureStore';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, type } from '../../theme/tokens';
@@ -63,7 +64,11 @@ export default function SecurityScreen({ navigation }) {
     if (next !== confirm) { toast?.show('New passwords don’t match.', 'error'); return; }
     setBusy(true);
     try {
-      await api.post('/auth/change-password', { currentPassword: current, newPassword: next });
+      const res = await api.post('/auth/change-password', { currentPassword: current, newPassword: next });
+      // The change ends every session, this one included, and the server hands
+      // back a fresh token for this device. Without keeping it, the next request
+      // was refused and signed you out straight after "Password changed".
+      if (res?.data?.token) await secureStore.setToken(res.data.token);
       toast?.show('Password changed. Other devices signed out.', 'success');
       setCurrent(''); setNext(''); setConfirm('');
     } catch (e) {

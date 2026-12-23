@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const auth = require('../middleware/auth');
 const { isBlocked, excludeBlocked } = require('../lib/blocking');
+const { screenContent } = require('../lib/contentFilter');
 const router = express.Router();
 
 // Blocking is mutual (lib/blocking.js): once either party blocks the other,
@@ -63,8 +64,13 @@ router.get('/:userId', auth, async (req, res) => {
 
 // Send message
 router.post('/:userId', auth, async (req, res) => {
-  const { content } = req.body;
-  if (!content?.trim()) return res.status(400).json({ error: 'Content required' });
+  const { content } = req.body || {};
+  if (typeof content !== 'string' || !content.trim()) return res.status(400).json({ error: 'Content required' });
+  // A direct message reaches another member as surely as a post does, so it
+  // passes the same pre-publish gate. Without it, text the feed refuses could
+  // be sent privately instead.
+  const screen = screenContent(content, { noun: 'message' });
+  if (!screen.allowed) return res.status(422).json({ error: screen.reason });
   try {
     if (await refuseIfBlocked(req, res)) return;
     const { lastInsertRowid } = await db.run(

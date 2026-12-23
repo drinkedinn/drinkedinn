@@ -68,10 +68,22 @@ export function AuthProvider({ children }) {
     return ok;
   }, []);
 
+  // /auth/login returns an account summary (id, email, flags), not the
+  // profile. Storing that as the user left `onboarded` undefined, so every
+  // returning member who signed in on a phone was marched through onboarding
+  // again - an app reviewer with the demo account included. Load the profile
+  // first, as the web client does; fall back to the summary if that fails.
   const login = useCallback(async (token, userData) => {
     await secureStore.setToken(token);
-    await secureStore.setUser(userData);
-    setUser(userData);
+    let full = userData;
+    try {
+      const res = await api.get('/users/me');
+      if (res?.data?.id) full = res.data;
+    } catch {
+      /* keep the summary; the next boot's /users/me repairs it */
+    }
+    await secureStore.setUser(full);
+    setUser(full);
     try {
       const tz = -new Date().getTimezoneOffset();
       api.put('/notifications/tz', { tz_offset_minutes: tz }).catch(() => {});

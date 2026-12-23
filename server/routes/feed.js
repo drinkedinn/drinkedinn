@@ -1,6 +1,6 @@
 // server/routes/feed.js
 // Ranked home feed. Pulls a recent candidate set, ranks by relevance, and pins
-// Pour of the Day on the first page. Mounted behind auth.
+// Moment of the Day on the first page. Mounted behind auth.
 //
 // Adapted to DrinkedInn's real schema:
 //   connections(user_id=follower, target_id=following), posts.created_at is ISO text.
@@ -55,7 +55,7 @@ router.get('/', auth, async (req, res) => {
     const ranked = rankPosts(candidates, followingSet);
     const slice = ranked.slice(page * pageSize, page * pageSize + pageSize);
 
-    // Pin Pour of the Day on page 0.
+    // Pin Moment of the Day on page 0.
     let potdId = null;
     if (page === 0) {
       const potd = await db.get(

@@ -7,15 +7,17 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../safety/reportCatalog';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../ui';
 
 const REASONS = [
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -26,12 +28,15 @@ export default function useGroupPostActions({ onRemoved } = {}) {
   const submitReport = useCallback(
     async (post, reason) => {
       try {
+        // 'group_post', not 'post': a group post lives in its own table, and a
+        // 'post' report with this id pointed moderators at an unrelated feed
+        // post that happened to share the number.
         await api.post('/reports', {
-          target_type: 'post',
+          target_type: 'group_post',
           target_id: post.id,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toast?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }
@@ -41,7 +46,7 @@ export default function useGroupPostActions({ onRemoved } = {}) {
 
   const chooseReason = useCallback(
     async (post) => {
-      const key = await showReportSheet({ title: "Report this pour — what's wrong with it?", reasons: REASONS });
+      const key = await showReportSheet({ title: "Report this moment — what's wrong with it?", reasons: REASONS });
       if (key) submitReport(post, key);
     },
     [submitReport]
@@ -52,7 +57,7 @@ export default function useGroupPostActions({ onRemoved } = {}) {
       const name = post?.name || 'this member';
       Alert.alert(
         `Block ${name}?`,
-        `You won't see ${name}'s pours, and they won't see yours. Any connection between you is removed.`,
+        `You won't see ${name}'s moments, and they won't see yours. Any connection between you is removed.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -82,7 +87,7 @@ export default function useGroupPostActions({ onRemoved } = {}) {
       if (post.user_id === user?.id) return;
 
       Alert.alert(post.name || 'Options', null, [
-        { text: 'Report this pour', onPress: () => chooseReason(post) },
+        { text: 'Report this moment', onPress: () => chooseReason(post) },
         {
           text: `Block ${post.name || 'this member'}`,
           style: 'destructive',

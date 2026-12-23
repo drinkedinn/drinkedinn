@@ -15,13 +15,15 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import track from '../../lib/track';
 
 const REASONS = [
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'harassment', label: 'Harassment or hate' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -44,7 +46,7 @@ export default function useExplorePostActions({ onRemoved } = {}) {
           reason,
         });
         track('report_submitted', { surface: 'explore', target_type: 'post' });
-        toastRef.current?.show('Reported. Our team will review it.', 'success');
+        toastRef.current?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toastRef.current?.show(e?.safeMessage || 'Could not send that report.', 'error');
       }

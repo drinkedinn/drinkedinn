@@ -268,7 +268,7 @@ export default function AddPlaceScreen({ navigation, route }) {
                   search.error ? (
                     <EmptyState
                       icon="cloud-offline-outline"
-                      title="Can't reach the bar"
+                      title="Can't connect right now"
                       body={search.error}
                       actionLabel="Try again"
                       onAction={search.reload}
@@ -285,7 +285,7 @@ export default function AddPlaceScreen({ navigation, route }) {
                     <EmptyState
                       icon="search-outline"
                       title="Where was it?"
-                      body="Search for the bar, café or rooftop you're thinking of — or add one that's missing."
+                      body="Search for the café, restaurant or rooftop you're thinking of — or add one that's missing."
                       actionLabel="Add a new place"
                       onAction={openCreate}
                     />

@@ -22,7 +22,7 @@ import ActionDialog from './ActionDialog';
 import { reportTallyFor } from './peopleApi';
 
 const member = {
-  id: 7, name: 'Ada Pour', email: 'ada@example.com', title: 'Bartender',
+  id: 7, name: 'Ada Park', email: 'ada@example.com', title: 'Product Designer',
   avatar: null, onboarded: 1, created_at: '2024-02-11 09:04:00',
   badge: '🏆', verified: 1, premium: 0,
   post_count: 41, connection_count: 12, cheer_count: 130,
@@ -44,7 +44,7 @@ const cases = [
   ['detail-null-member', <MemberDetail member={null} can={none} />],
   ['roles-owner', <RolesPanel can={owner} currentUserId={1} />],
   ['roles-denied', <RolesPanel can={none} currentUserId={1} />],
-  ['dialog', <ActionDialog title="Delete Ada Pour" tone="danger" confirmName="Ada Pour" summary={<span>effect</span>} onCancel={() => {}} onSubmit={() => {}} />],
+  ['dialog', <ActionDialog title="Delete Ada Park" tone="danger" confirmName="Ada Park" summary={<span>effect</span>} onCancel={() => {}} onSubmit={() => {}} />],
   // No `can` prop at all — a shell wiring mistake must fail closed, not throw.
   ['list-no-can', <PeopleList onSelect={() => {}} />],
   ['detail-no-can', <MemberDetail member={member} currentUserId={1} />],
@@ -94,7 +94,7 @@ assert('admin-delete-blocked', /revoke the role/i.test(html('detail-admin-target
 // 4. The reason floor is stated in the dialog, not just enforced.
 assert('dialog-states-floor', /8 characters/.test(html('dialog')), 'dialog did not state the 8-character floor');
 assert('dialog-states-audit', /audit log/i.test(html('dialog')), 'dialog did not say the action is recorded');
-assert('dialog-confirm-name', /Type Ada Pour to confirm/.test(html('dialog')), 'destructive dialog did not demand the typed name');
+assert('dialog-confirm-name', /Type Ada Park to confirm/.test(html('dialog')), 'destructive dialog did not demand the typed name');
 
 // 5. A member row with every optional field missing still renders text, not "undefined".
 assert('sparse-no-undefined', !/undefined/.test(html('detail-sparse-null-fields')), 'null fields leaked "undefined"');

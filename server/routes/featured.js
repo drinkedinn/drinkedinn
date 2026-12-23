@@ -4,7 +4,7 @@ const { requireAuth: auth, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Get today's "Pour of the Day"
+// Get today's "Moment of the Day"
 router.get('/potd', auth, async (req, res) => {
   const today = new Date().toISOString().slice(0, 10);
   try {

@@ -10,15 +10,17 @@
 import { useCallback } from 'react';
 import { Alert } from 'react-native';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import api from '../../api';
 import { useToast } from '../../components/ui';
 
 const REASONS = [
   { key: 'harassment', label: 'Harassment or hate' },
-  { key: 'unsafe_drinking', label: 'Encourages unsafe drinking' },
+  { key: 'unsafe_drinking', label: 'Encourages unsafe behaviour' },
   { key: 'inappropriate', label: 'Sexual or violent messages' },
   { key: 'spam', label: 'Spam or scam' },
   { key: 'impersonation', label: 'Impersonation' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -42,7 +44,7 @@ export default function useThreadActions({ userId, name, onBlocked } = {}) {
           target_id: userId,
           reason,
         });
-        toast?.show('Reported. Our team will review it.', 'success');
+        toast?.show(reportSentMessage(reason), 'success');
       } catch (e) {
         toast?.show(e.safeMessage || 'Could not send that report.', 'error');
       }
@@ -59,7 +61,7 @@ export default function useThreadActions({ userId, name, onBlocked } = {}) {
     if (!userId) return;
     Alert.alert(
       `Block ${who}?`,
-      `You won't see ${who}'s messages or pours, and they won't see yours. Any connection between you is removed.`,
+      `You won't see ${who}'s messages or moments, and they won't see yours. Any connection between you is removed.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {

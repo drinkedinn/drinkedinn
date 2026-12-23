@@ -9,16 +9,27 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const db = require('../db');
 const config = require('../config');
-const { requireAuth } = require('../middleware/auth');
-const { sendVerificationEmail } = require('../lib/mailer');
+const { requireAuth, accountBlock, getUserWithStanding } = require('../middleware/auth');
+const { sendVerificationEmail, sendResetEmail } = require('../lib/mailer');
 const jurisdictions = require('../lib/jurisdictions');
 const analytics = require('../lib/analytics');
 
 const { countryOf } = require('../lib/clientCountry');
+const { screenFields } = require('../lib/contentFilter');
 let z;
 try { ({ z } = require('zod')); } catch {}
 
 const router = express.Router();
+
+// Emailed tokens are random; only their SHA-256 is stored. A leaked backup
+// or a stray SELECT then yields nothing usable. Shared by BOTH flows —
+// verification kept its token in plaintext until now, while reset did not.
+const hashToken = (raw) => crypto.createHash('sha256').update(String(raw)).digest('hex');
+
+// A verification link is good for a day. It had no expiry at all, so one
+// captured from an old mailbox stayed valid forever.
+const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
+const VERIFY_RESEND_COOLDOWN_MS = 2 * 60 * 1000;
 
 const LOCK_THRESHOLD = 8;
 const LOCK_MINUTES = 15;
@@ -71,6 +82,10 @@ router.post('/register', async (req, res) => {
   if (password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
+  // The display name and headline are public from the first request on, so
+  // they go through the same filter a profile edit does (PUT /users/me).
+  const screen = screenFields([name, title], { noun: 'profile' });
+  if (!screen.allowed) return res.status(422).json({ error: screen.reason });
 
   // Jurisdiction drives the age gate — a flat 18 is wrong in most markets.
   // Trust the client hint only as a starting point; the edge header wins.
@@ -122,14 +137,22 @@ router.post('/register', async (req, res) => {
         name, email.toLowerCase(), hash,
         title || 'DrinkedInn Member', avatar,
         referralCode, referredBy, date_of_birth, country || null,
-        verifyToken, Date.now(),
+        hashToken(verifyToken), Date.now(),
       ]
     );
 
-    // Send verification email (non-fatal if SMTP not configured)
+    // Send verification email (non-fatal if no provider is configured).
+    //
+    // The RESULT is kept, because sendMail does not throw when nothing is
+    // configured — it logs and returns {via:'log'}. This handler answered
+    // "Account created. Check your email to verify." in that case, which is
+    // a lie: there is no mail to check. With no provider on the Worker that
+    // was EVERY registration.
+    let emailSent = false;
     try {
       const link = `${config.publicBaseUrl}/api/auth/verify?token=${verifyToken}`;
-      await sendVerificationEmail(email.toLowerCase(), link);
+      const result = await sendVerificationEmail(email.toLowerCase(), link);
+      emailSent = !!result && result.via !== 'log';
     } catch (e) {
       console.warn('[register] verification email failed:', e.message);
     }
@@ -140,7 +163,15 @@ router.post('/register', async (req, res) => {
     );
     analytics.track('signup_completed', { userId: user.id, country, props: { has_dob: !!date_of_birth } });
     const token = signToken(user);
-    res.status(201).json({ token, user, verified: false, message: 'Account created. Check your email to verify.' });
+    res.status(201).json({
+      token,
+      user,
+      verified: false,
+      emailSent,
+      message: emailSent
+        ? 'Account created. Check your email to verify.'
+        : "Account created. We couldn't send the verification email just now — you can ask for it again from your profile.",
+    });
   } catch (err) {
     if (err.message && err.message.includes('UNIQUE')) {
       return res.status(409).json({ error: 'Could not create account with those details.' });
@@ -153,11 +184,34 @@ router.post('/register', async (req, res) => {
 // ── Verify email ────────────────────────────────────────────────────────────
 router.get('/verify', async (req, res) => {
   const token = String(req.query.token || '');
-  if (!token) return res.status(400).json({ error: 'Missing token' });
+  if (!token) return res.redirect(`${config.publicBaseUrl}/?verified=missing`);
 
   try {
-    const user = await db.get('SELECT id FROM users WHERE verify_token = ?', [token]);
-    if (!user) return res.status(400).json({ error: 'Invalid or expired verification link' });
+    const user = await db.get(
+      'SELECT id, verify_sent_at FROM users WHERE verify_token = ?',
+      [hashToken(token)]
+    );
+
+    // Expired counts as a miss and redirects the same way — the link is dead
+    // either way, and the difference is not something the visitor can act on.
+    if (user && Number(user.verify_sent_at || 0) + VERIFY_TTL_MS < Date.now()) {
+      return res.redirect(`${config.publicBaseUrl}/?verified=expired`);
+    }
+
+    // A miss is NOT an error page. This is a URL opened in a browser from an
+    // email, and it is routinely fetched before the human gets to it: Outlook
+    // Safe Links, Proofpoint, Barracuda and various inbox prefetchers GET every
+    // link they see. Verification is single-use (the UPDATE below clears
+    // verify_token), so the scanner spends the token and the user's own click
+    // lands here — as did any refresh or second click, with no scanner
+    // involved at all.
+    //
+    // Returning res.status(400).json(...) meant they saw the literal text
+    // {"error":"Invalid or expired verification link"} in their browser, while
+    // their account was in fact verified. There is no resend route, so that
+    // dead end was permanent. Redirecting instead makes the second visit
+    // harmless and idempotent.
+    if (!user) return res.redirect(`${config.publicBaseUrl}/?verified=already`);
 
     await db.run(
       'UPDATE users SET email_verified = 1, verify_token = NULL WHERE id = ?',
@@ -165,7 +219,198 @@ router.get('/verify', async (req, res) => {
     );
     return res.redirect(`${config.publicBaseUrl}/?verified=1`);
   } catch (e) {
-    return res.status(500).json({ error: 'Verification failed' });
+    console.error('[auth] verify failed:', e.message);
+    return res.redirect(`${config.publicBaseUrl}/?verified=error`);
+  }
+});
+
+// ── Resend verification ─────────────────────────────────────────────────────
+// There was no way to get a second verification email. Verification is
+// single-use, and mail security scanners (Outlook Safe Links, Proofpoint)
+// routinely GET links before the human does, so the first link could be spent
+// before anyone saw it — permanently, with no route to reissue. Registration
+// could also fail to send at all and still tell the user to check their inbox.
+//
+// Authenticated, because /register already returns a session token: an
+// unverified account is signed in, it just has an unverified address.
+router.post('/resend-verification', requireAuth, async (req, res) => {
+  try {
+    const user = await db.get(
+      'SELECT id, email, email_verified, verify_sent_at FROM users WHERE id = ?',
+      [req.user.id]
+    );
+    if (!user) return res.status(404).json({ error: 'Account not found.' });
+    if (user.email_verified === 1) return res.json({ ok: true, alreadyVerified: true });
+
+    // Same cooldown shape as the password reset, for the same reason: this
+    // sends mail on request. Unlike that one there is no enumeration concern —
+    // the caller is authenticated and can only ever target their own address —
+    // so saying plainly that they are being throttled is safe and more useful.
+    const last = Number(user.verify_sent_at || 0);
+    if (last && Date.now() - last < VERIFY_RESEND_COOLDOWN_MS) {
+      const wait = Math.ceil((VERIFY_RESEND_COOLDOWN_MS - (Date.now() - last)) / 1000);
+      return res.status(429).json({ error: `Please wait ${wait}s before asking again.` });
+    }
+
+    const verifyToken = crypto.randomBytes(32).toString('hex');
+    await db.run(
+      'UPDATE users SET verify_token = ?, verify_sent_at = ? WHERE id = ?',
+      [hashToken(verifyToken), Date.now(), user.id]
+    );
+
+    let emailSent = false;
+    try {
+      const link = `${config.publicBaseUrl}/api/auth/verify?token=${verifyToken}`;
+      const result = await sendVerificationEmail(user.email, link);
+      emailSent = !!result && result.via !== 'log';
+    } catch (e) {
+      console.error('[auth] resend verification failed:', e.message);
+    }
+
+    // Reports honestly whether anything was actually sent, so the client can
+    // say "check your inbox" only when that is true.
+    return res.json({ ok: true, emailSent });
+  } catch (e) {
+    console.error('[auth] resend-verification failed:', e.message);
+    return res.status(500).json({ error: 'Could not resend the verification email.' });
+  }
+});
+
+// ── Password reset ──────────────────────────────────────────────────────────
+// These two endpoints did not exist. client/src/api.js has listed
+// /auth/forgot-password and /auth/reset-password among its credential checks
+// since before this file was written, the password_resets table has been in
+// db.js the whole time, and lib/mailer.js already exports sendResetEmail —
+// but nothing ever wired them together. So the web app called a 404 and the
+// mobile app fell back to telling people to email hello@drinkedinn.app, a
+// domain that is not registered and has no MX. Forgetting your password was
+// unrecoverable.
+
+const RESET_TTL_MS = 60 * 60 * 1000;      // a link is good for one hour
+const RESEND_COOLDOWN_MS = 2 * 60 * 1000; // and at most one is sent every two minutes
+
+// The emailed token is random; only its SHA-256 lands in the database. A leaked
+// backup or a SELECT therefore yields nothing usable, which is not true of the
+// verify_token column above (raw) — worth fixing there too, but not in this
+// change.
+const hashResetToken = (raw) => crypto.createHash('sha256').update(raw).digest('hex');
+
+router.post('/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+
+  // ALWAYS the same answer, whether or not the address exists. Saying "no
+  // account with that email" turns this endpoint into a membership oracle:
+  // anyone could test an address against the user table.
+  const sameAnswer = () =>
+    res.json({ ok: true, message: 'If that address has an account, a reset link is on its way.' });
+
+  if (!email) return sameAnswer();
+
+  try {
+    const user = await db.get('SELECT id, email FROM users WHERE email = ?', [email]);
+    if (!user) return sameAnswer();
+
+    // Throttle HERE, in the database, not in middleware.
+    //
+    // app.js mounts express-rate-limit inside `if (!isWorker)`, because an
+    // in-process limiter is meaningless when every isolate has its own memory.
+    // Production IS Workers. So adding these routes to that limiter — which is
+    // what I did first — protects local development and nothing else: in
+    // production this endpoint would mail an arbitrary address as fast as it
+    // could be called, which is a spam cannon aimed at other people's inboxes
+    // and at the sending reputation of drinkedinn.com.
+    //
+    // password_resets has no created_at, but expires_at is exactly
+    // created + RESET_TTL_MS, so the creation time is recoverable without a
+    // schema change.
+    const recent = await db.get(
+      'SELECT 1 AS x FROM password_resets WHERE user_id = ? AND used = 0 AND expires_at > ?',
+      [user.id, Date.now() + RESET_TTL_MS - RESEND_COOLDOWN_MS]
+    );
+    // Returns the same answer as everything else here. Telling the caller they
+    // are being throttled confirms the address exists, which is the one thing
+    // this endpoint is built not to reveal. Crucially it does NOT supersede the
+    // outstanding link first — otherwise a double-click would invalidate the
+    // link already in the user's inbox and send nothing to replace it.
+    if (recent) return sameAnswer();
+
+    // Supersede any outstanding link, so requesting a second one invalidates
+    // the first rather than leaving several live at once.
+    await db.run('UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0', [user.id]);
+
+    const raw = crypto.randomBytes(32).toString('hex');
+    await db.run(
+      'INSERT INTO password_resets (user_id, token, expires_at, used) VALUES (?, ?, ?, 0)',
+      [user.id, hashResetToken(raw), Date.now() + RESET_TTL_MS]
+    );
+
+    const link = `${config.publicBaseUrl}/reset-password?token=${raw}`;
+    try {
+      await sendResetEmail(user.email, link);
+    } catch (e) {
+      // A provider outage must not tell the caller whether the address exists,
+      // so this is logged and swallowed rather than surfaced.
+      console.error('[auth] reset email failed:', e.message);
+    }
+    return sameAnswer();
+  } catch (e) {
+    console.error('[auth] forgot-password failed:', e.message);
+    return sameAnswer();
+  }
+});
+
+router.post('/reset-password', async (req, res) => {
+  const token = String(req.body?.token || '');
+  const newPassword = String(req.body?.password || req.body?.newPassword || '');
+
+  if (!token) return res.status(400).json({ error: 'Missing reset token.' });
+  if (newPassword.length < 8) {
+    return res.status(400).json({ error: 'New password must be at least 8 characters' });
+  }
+
+  try {
+    const row = await db.get(
+      'SELECT id, user_id, expires_at, used FROM password_resets WHERE token = ?',
+      [hashResetToken(token)]
+    );
+    // One message for missing, spent and expired alike — which of the three it
+    // is tells an attacker something and tells the user nothing useful.
+    const dead = () => res.status(400).json({ error: 'That reset link is invalid or has expired.' });
+    if (!row || row.used === 1 || Number(row.expires_at) < Date.now()) return dead();
+
+    const hash = await password_.hash(newPassword);
+
+    await db.batch([
+      // token_version invalidates every existing session. Someone resetting a
+      // password may be doing it because another party holds their old one.
+      //
+      // failed_logins and locked_until are cleared deliberately: eight bad
+      // attempts locks the account for LOCK_MINUTES, and forgetting a password
+      // is exactly how people get locked out. Without this the reset appears to
+      // work and the next login still fails.
+      {
+        sql: `UPDATE users
+                 SET password = ?,
+                     token_version = COALESCE(token_version, 0) + 1,
+                     failed_logins = 0,
+                     locked_until = NULL
+               WHERE id = ?`,
+        args: [hash, row.user_id],
+      },
+      { sql: 'UPDATE password_resets SET used = 1 WHERE id = ?', args: [row.id] },
+      // Any other outstanding link for this account dies with it.
+      { sql: 'UPDATE password_resets SET used = 1 WHERE user_id = ? AND used = 0', args: [row.user_id] },
+    ]);
+
+    // Signed in immediately, at the NEW token_version. Returning only
+    // {ok:true} would hand back nothing usable and the bump above has already
+    // killed every prior session, so the user would be bounced to sign-in
+    // straight after a successful reset.
+    const updated = await db.get('SELECT id, token_version FROM users WHERE id = ?', [row.user_id]);
+    return res.json({ ok: true, token: signToken(updated) });
+  } catch (e) {
+    console.error('[auth] reset-password failed:', e.message);
+    return res.status(500).json({ error: 'Could not reset the password.' });
   }
 });
 
@@ -175,10 +420,12 @@ router.post('/login', async (req, res) => {
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
-    const user = await db.get(
-      `SELECT id, email, password, is_admin, email_verified,
-              token_version, failed_logins, locked_until
-         FROM users WHERE email = ?`,
+    // suspended_until and banned_at ride along on the same query (see
+    // middleware/auth.js), so refusing a suspended account costs nothing extra.
+    const user = await getUserWithStanding(
+      `id, email, password, is_admin, email_verified,
+       token_version, failed_logins, locked_until`,
+      'email = ?',
       [email.toLowerCase()]
     );
 
@@ -208,6 +455,14 @@ router.post('/login', async (req, res) => {
 
     await db.run('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?', [user.id]);
 
+    // A suspended or banned account is refused with the reason spelled out —
+    // but only AFTER the password checks out. Saying so to anyone who merely
+    // typed an email address would turn this endpoint into a lookup of who has
+    // been disciplined. 403, not 401: the mobile app reads every 401 as
+    // "session expired" and would show that instead of this message.
+    const block = accountBlock(user);
+    if (block) return res.status(403).json(block);
+
     // Transparently upgrade legacy bcrypt hashes now that we have the plaintext.
     // This is the only moment it is possible, and it happens at most once per
     // account. Failure here must never block a valid login.
@@ -220,7 +475,7 @@ router.post('/login', async (req, res) => {
       }
     }
 
-    const { password: _, ...safeUser } = user;
+    const { password: _, suspended_until: _s, banned_at: _b, ...safeUser } = user;
     return res.json({
       token: signToken(user),
       user: safeUser,
@@ -242,7 +497,11 @@ router.post('/change-password', requireAuth, async (req, res) => {
   try {
     const user = await db.get('SELECT password FROM users WHERE id = ?', [req.user.id]);
     const valid = await password_.verify(currentPassword, user.password);
-    if (!valid) return res.status(401).json({ error: 'Current password is incorrect' });
+    // 403, not 401. Both apps treat any 401 as an expired session and sign the
+    // member out, so a single typo here used to log them out with "Your
+    // session expired" instead of saying the password was wrong. The session
+    // is fine; only the confirmation failed.
+    if (!valid) return res.status(403).json({ error: 'Current password is incorrect' });
     const hash = await password_.hash(newPassword);
     // Bump token_version so every existing session dies.
     await db.run(

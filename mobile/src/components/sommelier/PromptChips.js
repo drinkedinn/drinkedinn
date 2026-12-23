@@ -2,8 +2,9 @@
 // The empty-state suggestions. Shown only when the thread is fresh; the moment
 // the member types anything, they disappear so the chat stays uncluttered.
 //
-// Voice rules — people first, moments second, drinks last and only as detail.
-// One prompt is intentionally zero-proof so no-and-low sits at the table too.
+// Voice rules — people first, places second. The Innkeeper is a guide to places
+// worth going (it never recommends drinks), so every prompt is about a place,
+// a plan or a trip. Kept in step with the web InnkeeperChat suggestions.
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
@@ -14,19 +15,19 @@ import { Icon, Bounce } from '../ui';
 const SUGGESTIONS = [
   {
     icon: 'restaurant-outline',
-    label: "I'm having dinner with friends tonight — what should I open?",
+    label: 'Somewhere good for a long dinner with friends tonight',
   },
   {
-    icon: 'moon-outline',
-    label: 'Plan a night out in Lisbon',
+    icon: 'sunny-outline',
+    label: 'Where should I go for a sunset this weekend?',
   },
   {
     icon: 'bookmark-outline',
-    label: 'What should I add to my want-to-try list?',
+    label: 'What should I save for my next trip?',
   },
   {
     icon: 'leaf-outline',
-    label: 'Something zero-proof that still feels special',
+    label: 'A quiet spot to spend a Sunday',
   },
 ];
 
@@ -47,8 +48,8 @@ export default function PromptChips({ onPick }) {
           { color: t.textSecondary, textAlign: 'center', marginTop: 8, marginHorizontal: 24, lineHeight: 22 },
         ]}
       >
-        A friend who knows your cellar. Pairings for tonight's table, plans for a night out,
-        or something quietly special without the proof.
+        Your guide to places worth going. I know the places you've rated, visited and saved
+        — ask me where to go next.
       </Text>
 
       <View style={styles.chips}>

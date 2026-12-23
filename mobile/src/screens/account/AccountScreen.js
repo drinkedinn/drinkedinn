@@ -10,6 +10,8 @@ import { Screen, Header, Avatar, Icon, Bounce, Button } from '../../components/u
 import { SettingsGroup, SettingsRow } from '../../components/SettingsRow';
 import { isBiometricAvailable, isLockEnabled } from '../../lib/appLock';
 import api from '../../api';
+import useInnkeeperAvailable from '../../hooks/useInnkeeperAvailable';
+import useAgeVerificationAvailable from '../../hooks/useAgeVerificationAvailable';
 
 function StatTile({ value, label, icon }) {
   const { t } = useTheme();
@@ -25,6 +27,35 @@ function StatTile({ value, label, icon }) {
 export default function AccountScreen({ navigation }) {
   const { t, mode, pref } = useTheme();
   const { user, logout, refresh } = useAuth();
+  const innkeeperAvailable = useInnkeeperAvailable();
+  // Hidden until the server has a verification provider to hand the check to.
+  // Without one, the screen behind this row could only say "not available".
+  const ageCheckAvailable = useAgeVerificationAvailable();
+  const [resendState, setResendState] = useState('idle');   // idle | sending | sent
+
+  const resendVerification = useCallback(async () => {
+    setResendState('sending');
+    try {
+      const { data } = await api.post('/auth/resend-verification', {});
+      if (data?.alreadyVerified) {
+        await refresh();
+        setResendState('idle');
+        return;
+      }
+      // The endpoint reports whether a provider actually took the message.
+      // Saying "check your inbox" when nothing was sent is the same lie the
+      // registration response used to tell.
+      if (data?.emailSent) {
+        setResendState('sent');
+      } else {
+        setResendState('idle');
+        Alert.alert('Not sent', 'Email is not set up yet. Please try again later.');
+      }
+    } catch (e) {
+      setResendState('idle');
+      Alert.alert('Not sent', e?.response?.data?.error || 'Could not send the verification email.');
+    }
+  }, [refresh]);
   const [lockOn, setLockOn] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
 
@@ -80,7 +111,7 @@ export default function AccountScreen({ navigation }) {
         {/* Stats */}
         <View style={styles.stats}>
           <StatTile value={user?.connections} label="Connections" icon="people-outline" />
-          <StatTile value={user?.postCount} label="Pours" icon="wine-outline" />
+          <StatTile value={user?.postCount} label="Moments" icon="sparkles-outline" />
           <StatTile value={user?.current_streak} label="Day streak" icon="flame-outline" />
         </View>
 
@@ -89,15 +120,30 @@ export default function AccountScreen({ navigation }) {
             <Icon name="mail-unread-outline" size={18} color={t.accentText} />
             <View style={{ flex: 1 }}>
               <Text style={[type.label, { color: t.text }]}>Verify your email</Text>
+              {/* This used to read "Confirm your address to unlock posting
+                  everywhere." Nothing is gated on email_verified — the middleware
+                  that would do it, requireVerified, is exported and applied by no
+                  route — so it was a permanent nag describing a restriction that
+                  does not exist, with no way to clear it. Now it says what
+                  verification is actually good for, and offers the action. */}
               <Text style={[type.caption, { color: t.textSecondary, marginTop: 2 }]}>
-                Confirm your address to unlock posting everywhere.
+                {resendState === 'sent'
+                  ? 'Sent. Check your inbox — the link lasts 24 hours.'
+                  : 'Confirming your address is how you get back in if you forget your password.'}
               </Text>
             </View>
+            {resendState !== 'sent' && (
+              <Button
+                label={resendState === 'sending' ? 'Sending…' : 'Resend'}
+                variant="subtle"
+                disabled={resendState === 'sending'}
+                onPress={resendVerification}
+              />
+            )}
           </View>
         )}
 
         <SettingsGroup title="Your inn">
-          <SettingsRow icon="library-outline" label="Your taste" onPress={() => navigation.navigate('Taste')} />
           <SettingsRow icon="map-outline" label="Places" onPress={() => navigation.navigate('Trips')} />
           <SettingsRow icon="heart-outline" label="Cheered" onPress={() => navigation.navigate('Cheered')} />
           <SettingsRow icon="time-outline" label="Memories" onPress={() => navigation.navigate('Memories')} last />
@@ -107,7 +153,9 @@ export default function AccountScreen({ navigation }) {
           <SettingsRow icon="people-outline" label="Groups" onPress={() => navigation.navigate('Groups')} />
           <SettingsRow icon="calendar-outline" label="Events" onPress={() => navigation.navigate('Events')} />
           <SettingsRow icon="trophy-outline" label="Challenges" onPress={() => navigation.navigate('Challenges')} />
-          <SettingsRow icon="sparkles-outline" label="Ask the Innkeeper" onPress={() => navigation.navigate('AskInnkeeper')} />
+          {innkeeperAvailable ? (
+            <SettingsRow icon="sparkles-outline" label="Ask the Innkeeper" onPress={() => navigation.navigate('AskInnkeeper')} />
+          ) : null}
           <SettingsRow icon="gift-outline" label="Invite friends" onPress={() => navigation.navigate('Invite')} last />
         </SettingsGroup>
 
@@ -126,7 +174,9 @@ export default function AccountScreen({ navigation }) {
             value={lockOn ? 'App lock on' : bioAvailable ? 'App lock off' : undefined}
             onPress={() => navigation.navigate('Security')}
           />
-          <SettingsRow icon="person-circle-outline" label="Age verification" onPress={() => navigation.navigate('AgeVerification')} />
+          {ageCheckAvailable === true ? (
+            <SettingsRow icon="person-circle-outline" label="Age verification" onPress={() => navigation.navigate('AgeVerification')} />
+          ) : null}
           <SettingsRow icon="shield-checkmark-outline" label="Privacy & data" onPress={() => navigation.navigate('Privacy')} last />
         </SettingsGroup>
 
@@ -140,7 +190,7 @@ export default function AccountScreen({ navigation }) {
 
         <SettingsGroup title="Support">
           <SettingsRow icon="help-circle-outline" label="Help & FAQ" onPress={() => navigation.navigate('Help')} />
-          <SettingsRow icon="heart-outline" label="Drink responsibly" onPress={() => navigation.navigate('Responsible')} />
+          <SettingsRow icon="heart-outline" label="Healthy by design" onPress={() => navigation.navigate('Responsible')} />
           <SettingsRow icon="document-text-outline" label="Terms & policies" onPress={() => navigation.navigate('Legal')} last />
         </SettingsGroup>
 

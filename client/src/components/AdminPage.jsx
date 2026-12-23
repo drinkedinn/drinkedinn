@@ -2,6 +2,7 @@ import Avatar from "./Avatar";
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api';
+import { toLocalDate, toLocalDateTime, toLocalTime } from '../lib/time';
 
 const TABS = [
   { id: 'overview',   icon: '📊', label: 'Overview' },
@@ -19,9 +20,9 @@ const MARKETING_SKILLS = [
     name: 'Social Content',
     desc: 'Create viral posts for Instagram, LinkedIn & TikTok to grow DrinkedInn',
     prompts: [
-      'Write 5 viral Instagram captions for DrinkedInn that will drive sign-ups from whisky enthusiasts',
+      'Write 5 viral Instagram captions for DrinkedInn that will drive sign-ups from people who love finding new places',
       'Write a founder story post about why we built an inn for good moments',
-      'Write a TikTok video hook script (first 3 seconds) for DrinkedInn targeting millennials who love craft beer',
+      'Write a TikTok video hook script (first 3 seconds) for DrinkedInn targeting millennials who love rooftops, street food and live music',
       'Generate a week-long content calendar for DrinkedInn social accounts',
       'Write 10 tweet ideas for the @DrinkedInn account that would get high engagement',
     ],
@@ -30,12 +31,12 @@ const MARKETING_SKILLS = [
     id: 'community',
     icon: '🫂',
     name: 'Community Growth',
-    desc: 'Build a loyal drink community — engagement tactics, ambassador programs',
+    desc: 'Build a loyal community — engagement tactics, ambassador programs',
     prompts: [
-      'Design a DrinkedInn ambassador program for power users (whisky connoisseurs, bartenders, sommeliers)',
+      'Design a DrinkedInn ambassador program for power users (local guides, photographers, café and restaurant regulars)',
       'Create 5 community challenges that would boost monthly active users on DrinkedInn',
       'Write engagement prompts for the DrinkedInn Groups feature to reduce churn',
-      'Design a referral incentive program: what rewards would motivate drink enthusiasts to invite friends?',
+      'Design a referral incentive program: what rewards would motivate members to invite friends?',
       'Create a "Community of the Month" spotlight strategy to reward active DrinkedInn groups',
     ],
   },
@@ -47,7 +48,7 @@ const MARKETING_SKILLS = [
     prompts: [
       'Write 10 headline variations for the DrinkedInn homepage. Current: "Stories start here." Lead with people, moments and places — never alcohol.',
       'Write the hero section copy for drinkedinn.com — include headline, subheadline, and CTA',
-      'Create 5 value proposition statements for DrinkedInn targeting: (1) whisky collectors, (2) craft beer lovers, (3) wine professionals',
+      'Create 5 value proposition statements for DrinkedInn targeting: (1) city explorers, (2) food lovers, (3) busy professionals who want a life outside work',
       'Write an "About Us" page for DrinkedInn that feels authentic, not corporate',
       'Rewrite the sign-up CTA to maximise conversions. Current CTA: "Pull Up a Chair"',
     ],
@@ -61,7 +62,7 @@ const MARKETING_SKILLS = [
       'Design the ideal 3-step onboarding flow for DrinkedInn. What actions = "aha moment"?',
       'Write the welcome email sequence (emails 1-3) for new DrinkedInn signups',
       'Identify the top 3 reasons new DrinkedInn users might churn in week 1 and fixes for each',
-      'Create onboarding checklist items that guide users to post their first "pour story"',
+      'Create onboarding checklist items that guide users to share their first moment',
       'Write in-app tooltip copy for DrinkedInn\'s key features: Feed, Cheers, Challenges, Groups',
     ],
   },
@@ -84,9 +85,9 @@ const MARKETING_SKILLS = [
     name: 'Referral Program',
     desc: 'Design a viral referral loop to grow DrinkedInn organically',
     prompts: [
-      'Design a referral program for DrinkedInn. What incentives work for drink enthusiasts?',
+      'Design a referral program for DrinkedInn. What incentives work for a social app about places and moments?',
       'Write the referral invite email that users would send from DrinkedInn to their friends',
-      'Create a "Cheers your squad" campaign — social sharing mechanic for DrinkedInn',
+      'Create a "Bring your people" campaign — social sharing mechanic for DrinkedInn',
       'Design a tiered referral system: rewards at 1, 5, 10, 25 successful invites',
       'Write push notification copy for the referral program: "Invite a friend to DrinkedInn"',
     ],
@@ -97,7 +98,7 @@ const MARKETING_SKILLS = [
     name: 'Email Marketing',
     desc: 'Engagement emails, win-back sequences, weekly digests',
     prompts: [
-      'Write a weekly "What\'s Pouring" digest email template for DrinkedInn subscribers',
+      'Write a weekly "This Week on DrinkedInn" digest email template for DrinkedInn subscribers',
       'Create a 3-email win-back sequence for inactive DrinkedInn users (not logged in 30+ days)',
       'Write a "Your friends are active on DrinkedInn" notification email to re-engage users',
       'Design the lifecycle email sequence: signup → 3 days → 7 days → 30 days for DrinkedInn',
@@ -121,13 +122,13 @@ const MARKETING_SKILLS = [
     id: 'content-strategy',
     icon: '🗓️',
     name: 'Content Strategy',
-    desc: 'Blog, SEO, content pillars to establish DrinkedInn as drink culture authority',
+    desc: 'Blog, SEO, content pillars to establish DrinkedInn as the authority on places worth going',
     prompts: [
       'Create a 3-month content calendar for the DrinkedInn blog — topics, formats, keywords',
-      'Identify 20 SEO keywords DrinkedInn should rank for in the "drink culture" niche',
+      'Identify 20 SEO keywords DrinkedInn should rank for in the "places worth going" niche',
       'Design 5 content pillars for DrinkedInn\'s brand: what topics to own consistently?',
-      'Write a guest post pitch for whisky/beer/wine publications to promote DrinkedInn',
-      'Create a "State of Drink Culture" annual report concept to generate PR for DrinkedInn',
+      'Write a guest post pitch for travel, food and city-guide publications to promote DrinkedInn',
+      'Create a "Places of the Year" annual report concept to generate PR for DrinkedInn',
     ],
   },
 ];
@@ -242,11 +243,11 @@ export default function AdminPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
             {statBox('👥', 'Total Users',    stats.users,       `+${stats.usersToday} today`,       '#6366f1')}
             {statBox('📝', 'Total Posts',    stats.posts,       `+${stats.postsToday} today`,        '#f5a623')}
-            {statBox('🥂', 'Total Cheers',   stats.cheers,      null,                                '#22c55e')}
+            {statBox('❤️', 'Total Cheers',   stats.cheers,      null,                                '#22c55e')}
             {statBox('💬', 'Messages Sent',  stats.messages,    null,                                '#3b82f6')}
             {statBox('🔗', 'Connections',    stats.connections, null,                                '#ec4899')}
             {statBox('💭', 'Comments',       stats.comments,    null,                                '#8b5cf6')}
-            {statBox('🍶', 'Groups',         stats.groups,      null,                                '#14b8a6')}
+            {statBox('🫂', 'Groups',         stats.groups,      null,                                '#14b8a6')}
             {statBox('⚡', 'Challenges',     stats.challenges,  null,                                '#ef4444')}
           </div>
 
@@ -330,7 +331,7 @@ export default function AdminPage() {
                       <td style={{ padding: '10px 12px', color: t.textMuted }}>{u.email}</td>
                       <td style={{ padding: '10px 12px', color: t.text, fontWeight: 600 }}>{u.post_count}</td>
                       <td style={{ padding: '10px 12px', color: t.text }}>{u.connection_count}</td>
-                      <td style={{ padding: '10px 12px', color: t.textMuted }}>{new Date(u.created_at).toLocaleDateString()}</td>
+                      <td style={{ padding: '10px 12px', color: t.textMuted }}>{toLocalDate(u.created_at)}</td>
                       <td style={{ padding: '10px 12px' }}>
                         <span style={{ background: u.onboarded ? '#22c55e22' : t.cardAlt, color: u.onboarded ? '#22c55e' : t.textMuted, borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 600 }}>
                           {u.onboarded ? 'Active' : 'Pending'}
@@ -371,8 +372,8 @@ export default function AdminPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontWeight: 700, color: t.text, fontSize: 14 }}>{p.name}</span>
-                    <span style={{ color: t.textMuted, fontSize: 12 }}>{new Date(p.created_at).toLocaleString()}</span>
-                    <span style={{ color: t.textMuted, fontSize: 12 }}>{p.drink} · 🥂{p.cheer_count} · 💬{p.comment_count}</span>
+                    <span style={{ color: t.textMuted, fontSize: 12 }}>{toLocalDateTime(p.created_at)}</span>
+                    <span style={{ color: t.textMuted, fontSize: 12 }}>{p.drink} · ❤️{p.cheer_count} · 💬{p.comment_count}</span>
                   </div>
                   <p style={{ margin: 0, color: t.textSub, fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                     {p.content?.slice(0, 300)}{p.content?.length > 300 ? '…' : ''}
@@ -409,7 +410,7 @@ export default function AdminPage() {
                 </span>
                 {a.type === 'post' && <span style={{ color: t.textSub, fontSize: 13 }}>{a.detail?.slice(0, 70)}…</span>}
               </div>
-              <span style={{ color: t.textFaint, fontSize: 11, flexShrink: 0 }}>{new Date(a.ts).toLocaleTimeString()}</span>
+              <span style={{ color: t.textFaint, fontSize: 11, flexShrink: 0 }}>{toLocalTime(a.ts)}</span>
               <span style={{ fontSize: 18 }}>{a.type === 'signup' ? '🆕' : '📝'}</span>
             </div>
           ))}

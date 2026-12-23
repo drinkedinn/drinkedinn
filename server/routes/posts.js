@@ -3,11 +3,15 @@ const db = require('../db');
 const auth = require('../middleware/auth');
 const { notify: notifyEngine } = require('../lib/notify');
 const { touchStreak } = require('../lib/streaks');
-const { screenContent } = require('../lib/contentFilter');
+const { screenContent, screenFields } = require('../lib/contentFilter');
 const { blockedIds, filterBlocked, isBlocked } = require('../lib/blocking');
 const analytics = require('../lib/analytics');
 
 const router = express.Router();
+
+// A poll with more options than this is a mistake or an abuse, not a poll.
+// Enforced at write time because poll_options is client-supplied.
+const MAX_POLL_OPTIONS = 10;
 
 const POST_QUERY = (extra = '') => `
   SELECT p.*, u.name, u.title, u.avatar, u.verified, u.premium, u.badge,
@@ -131,25 +135,52 @@ router.get('/:id(\\d+)', auth, async (req, res) => {
 });
 
 router.post('/', auth, async (req, res) => {
-  const { content, drink, location, lat, lng, image_url, poll_options } = req.body;
-  if (!content?.trim()) return res.status(400).json({ error: 'Content required' });
+  const { content, drink, location, lat, lng, image_url, poll_options } = req.body || {};
+  // A photo on its own is a moment. The composer allows it (text OR photo) and
+  // uploads the photo first, so refusing empty text here threw away a photo
+  // that had already been sent and showed "Content required".
+  const text = typeof content === 'string' ? content.trim() : '';
+  const photo = typeof image_url === 'string' ? image_url.trim() : '';
+  if (!text && !photo) return res.status(400).json({ error: 'Write something or add a photo.' });
 
   // Pre-publish moderation gate (Apple 1.2 / 1.4.3, Google Play UGC policy).
-  const screen = screenContent(`${content} ${location || ''}`);
+  // Fields are screened separately so a pattern cannot match across the join
+  // between the text and the location (see screenFields).
+  const screen = screenFields([text, location]);
   if (!screen.allowed) return res.status(422).json({ error: screen.reason });
-  const hasPoll = Array.isArray(poll_options) && poll_options.filter(o => o?.trim()).length >= 2;
+  // Poll options are shown to everyone who sees the post, so they pass the
+  // same gate. String-only: a non-string option used to reach o.trim() and
+  // throw outside the try, which surfaced as an unhandled error.
+  const pollTexts = Array.isArray(poll_options)
+    ? poll_options.filter((o) => typeof o === 'string' && o.trim()).map((o) => o.trim())
+    : [];
+  const hasPoll = pollTexts.length >= 2;
+  if (hasPoll) {
+    const pollScreen = screenFields(pollTexts.slice(0, MAX_POLL_OPTIONS), { noun: 'poll' });
+    if (!pollScreen.allowed) return res.status(422).json({ error: pollScreen.reason });
+  }
   try {
     const { lastInsertRowid } = await db.run(
       'INSERT INTO posts (user_id, content, drink, location, lat, lng, image_url, has_poll) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      [req.user.id, content.trim(), drink || '🥃', location || '', lat || null, lng || null, image_url || '', hasPoll ? 1 : 0]
+      [req.user.id, text, drink || '✨', location || '', lat || null, lng || null, photo, hasPoll ? 1 : 0]
     );
     if (hasPoll) {
-      for (const opt of poll_options.filter(o => o?.trim())) {
-        await db.run('INSERT INTO poll_options (post_id, text) VALUES (?, ?)', [lastInsertRowid, opt.trim()]);
-      }
+      // One batch, not one round trip per option.
+      //
+      // poll_options comes straight from the client and was never length
+      // checked, so the loop that used to live here issued one INSERT per
+      // option: a 60-option poll measured 66 subrequests and blew the
+      // Cloudflare cap (50) on its own, failing the whole post. db.batch is a
+      // single subrequest however many statements it carries, and MAX_POLL_OPTIONS
+      // is the product bound on top of that.
+      const opts = pollTexts.slice(0, MAX_POLL_OPTIONS);
+      await db.batch(opts.map((option) => ({
+        sql: 'INSERT INTO poll_options (post_id, text) VALUES (?, ?)',
+        args: [lastInsertRowid, option],
+      })));
     }
     await bumpStreak(req.user.id, 'post');
-    analytics.track('post_created', { userId: req.user.id, props: { has_image: !!image_url, has_poll: hasPoll, drink: drink || '' } });
+    analytics.track('post_created', { userId: req.user.id, props: { has_image: !!photo, has_poll: hasPoll, drink: drink || '' } });
     const post = await db.get(POST_QUERY('WHERE p.id = ?'), [req.user.id, req.user.id, req.user.id, lastInsertRowid]);
     res.json(post);
   } catch (err) {
@@ -191,7 +222,7 @@ router.post('/:id/repour', auth, async (req, res) => {
       res.json({ repoured: true });
     }
   } catch (err) {
-    res.status(500).json({ error: 'Failed to repour' });
+    res.status(500).json({ error: 'Failed to reshare' });
   }
 });
 
@@ -208,7 +239,7 @@ router.post('/:id/comments', auth, async (req, res) => {
   const { content } = req.body;
   if (!content?.trim()) return res.status(400).json({ error: 'Comment required' });
 
-  const screen = screenContent(content);
+  const screen = screenContent(content, { noun: 'comment' });
   if (!screen.allowed) return res.status(422).json({ error: screen.reason });
 
   try {

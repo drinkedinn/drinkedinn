@@ -19,7 +19,7 @@ function memberLabel(n) {
 function GroupCard({ group, onPress }) {
   const { t, elevation } = useTheme();
   const joined = Number(group?.is_member) > 0;
-  const emoji = group?.drink_type || '🥃';
+  const emoji = group?.drink_type || '✨';
 
   // A wrapper View owns the row width; the Pressable itself has no reliable
   // flex-child behaviour, so we let the wrapper claim the column and stretch

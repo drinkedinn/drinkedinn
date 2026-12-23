@@ -127,7 +127,7 @@ export default function PlaceDetail({ placeId, onClose }) {
                       <span style={{ fontSize: 12.5, fontWeight: 600, color: C.text }}>{s.name || `User #${s.user_id ?? '—'}`}</span>
                       <span style={{ fontSize: 11, color: C.textFaint }}>{fmtDateTime(s.created_at)}</span>
                       {s.cheer_count != null && (
-                        <span style={{ fontSize: 11, color: C.textMuted, marginLeft: 'auto' }}>🥂 {fmtCount(s.cheer_count)}</span>
+                        <span style={{ fontSize: 11, color: C.textMuted, marginLeft: 'auto' }}>❤️ {fmtCount(s.cheer_count)}</span>
                       )}
                     </div>
                     <div style={{ fontSize: 12.5, color: C.textMuted, lineHeight: 1.55, wordBreak: 'break-word' }}>

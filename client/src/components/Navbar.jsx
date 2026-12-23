@@ -24,11 +24,11 @@ export default function Navbar({ activeTab, setActiveTab, setShowPost, setShowSe
   const tabs = [
     { id: 'home',       icon: '⌂',  label: 'Home' },
     { id: 'explore',    icon: '🔥', label: 'Explore' },
-    { id: 'cheers',     icon: '🥂', label: 'Cheers' },
+    { id: 'cheers',     icon: '❤️', label: 'Cheers' },
     { id: 'trips',      icon: '✈️', label: 'Trips' },
     { id: 'people',     icon: '🫂', label: 'People' },
-    { id: 'whiskeys',   icon: '🥃', label: 'Whiskeys' },
-    { id: 'groups',     icon: '🍶', label: 'Groups' },
+    { id: 'places',     icon: '📍', label: 'Places' },
+    { id: 'groups',     icon: '👥', label: 'Groups' },
     { id: 'messages',   icon: '💬', label: 'Messages', badge: unreadMsg },
     { id: 'challenges', icon: '⚡', label: 'Challenges' },
   ];
@@ -62,7 +62,7 @@ export default function Navbar({ activeTab, setActiveTab, setShowPost, setShowSe
             onMouseLeave={e => { e.currentTarget.style.borderColor = t.border; e.currentTarget.style.boxShadow = 'none'; }}
           >
             <span style={{ fontSize: 14, color: t.textMuted }}>🔍</span>
-            <span style={{ color: t.textMuted, fontSize: 14 }}>Search drinks, people, places…</span>
+            <span style={{ color: t.textMuted, fontSize: 14 }}>Search people, places, #hashtags…</span>
           </div>
         )}
 
@@ -98,7 +98,7 @@ export default function Navbar({ activeTab, setActiveTab, setShowPost, setShowSe
             <button onClick={() => setShowSearch(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 20, color: t.textMuted, padding: '6px 8px' }}>🔍</button>
           )}
 
-          {/* Pour button */}
+          {/* Post button */}
           {!isMobile && (
             <button onClick={() => setShowPost(true)} style={{
               background: 'linear-gradient(135deg, #f5a623, #ffcc5c)',
@@ -108,7 +108,7 @@ export default function Navbar({ activeTab, setActiveTab, setShowPost, setShowSe
             }}
               onMouseEnter={e => { e.currentTarget.style.transform = 'scale(1.04)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(245,166,35,0.5)'; }}
               onMouseLeave={e => { e.currentTarget.style.transform = 'scale(1)'; e.currentTarget.style.boxShadow = '0 4px 16px rgba(245,166,35,0.35)'; }}
-            >+ Pour a Story</button>
+            >+ Share a moment</button>
           )}
 
           {/* Theme toggle */}
@@ -143,9 +143,10 @@ export default function Navbar({ activeTab, setActiveTab, setShowPost, setShowSe
                 {[
                   { icon: '👤', label: 'My Profile', action: () => { onProfileClick?.(); setShowMenu(false); } },
                   { icon: '✏️', label: 'Edit Profile', action: () => { setShowEditProfile?.(true); setShowMenu(false); } },
-                  { icon: '🍶', label: 'My Bar', action: () => { setActiveTab?.('mybar'); setShowMenu(false); } },
+                  { icon: '📍', label: 'My Places', action: () => { setActiveTab?.('places'); setShowMenu(false); } },
                   { icon: '⚡', label: 'Challenges', action: () => { setActiveTab?.('challenges'); setShowMenu(false); } },
                   { icon: isDark ? '☀️' : '🌙', label: isDark ? 'Light Mode' : 'Dark Mode', action: () => { toggleTheme(); setShowMenu(false); } },
+                  { icon: '🗑️', label: 'Delete Account', action: () => { setShowMenu(false); window.location.assign('/delete-account'); } },
                   { icon: '🚪', label: 'Sign Out', action: logout, danger: true },
                 ].map(item => (
                   <button key={item.label} onClick={item.action} style={{

@@ -18,33 +18,34 @@ import EditProfileModal from './components/EditProfileModal';
 import OnboardingModal from './components/OnboardingModal';
 import GroupsPage from './components/GroupsPage';
 import MessagesPage from './components/MessagesPage';
-import MyBarPage from './components/MyBarPage';
 import ChallengesPage from './components/ChallengesPage';
 import AgentDashboard from './components/AgentDashboard';
 import PeoplePage from './components/PeoplePage';
-import WhiskeyCollectionPage from './components/WhiskeyCollectionPage';
-import SommelierChat from './components/SommelierChat';
+import PlacesPage from './components/PlacesPage';
+import InnkeeperChat from './components/InnkeeperChat';
 
 const TAB_META = {
   home:       { icon: '⌂',  label: 'Home',           desc: null },
-  explore:    { icon: '🔥', label: 'Explore',          desc: 'Trending Pours' },
-  cheers:     { icon: '🥂', label: 'Cheers',           desc: 'Posts You Cheered' },
+  explore:    { icon: '🔥', label: 'Explore',          desc: 'Trending moments' },
+  cheers:     { icon: '❤️', label: 'Cheers',           desc: 'Moments you cheered' },
   trips:      { icon: '✈️', label: 'Trips',            desc: 'Travel & Location Posts' },
-  people:     { icon: '🫂', label: 'Find People',      desc: 'Connect with drink pros' },
-  whiskeys:   { icon: '🥃', label: 'World Whiskeys',   desc: '58 whiskies from 13 countries' },
-  groups:     { icon: '🍶', label: 'Drink Groups',     desc: 'Find your tribe' },
+  people:     { icon: '🫂', label: 'Find People',      desc: 'Connect with people worth knowing' },
+  places:     { icon: '📍', label: 'Places',           desc: 'Been, saved, rated & badges' },
+  groups:     { icon: '👥', label: 'Groups',           desc: 'Find your people' },
   messages:   { icon: '💬', label: 'Messages',         desc: 'Direct messages' },
-  mybar:      { icon: '🍸', label: 'My Bar',           desc: 'Ratings, Collection & Badges' },
-  challenges: { icon: '⚡', label: 'Challenges',       desc: 'Monthly drink challenges' },
+  challenges: { icon: '⚡', label: 'Challenges',       desc: 'Monthly challenges' },
   agents:     { icon: '🤖', label: 'Agents',           desc: 'AI Agent Command Center' },
 };
 
 // Map URL paths to tab IDs
 const PATH_TO_TAB = {
   '/': 'home', '/explore': 'explore', '/cheers': 'cheers', '/trips': 'trips',
-  '/people': 'people', '/whiskeys': 'whiskeys', '/groups': 'groups',
-  '/messages': 'messages', '/mybar': 'mybar', '/challenges': 'challenges',
+  '/people': 'people', '/groups': 'groups',
+  '/messages': 'messages', '/challenges': 'challenges',
   '/agents': 'agents',
+  // Old links (shared URLs, bookmarks) land on Places. '/places' comes last so
+  // TAB_TO_PATH, which keeps the final entry per tab, points back at it.
+  '/whiskeys': 'places', '/mybar': 'places', '/places': 'places',
 };
 const TAB_TO_PATH = Object.fromEntries(Object.entries(PATH_TO_TAB).map(([k, v]) => [v, k]));
 
@@ -133,10 +134,9 @@ export default function App() {
     }
 
     if (activeTab === 'people') return <PeoplePage onUserClick={handleProfileClick} />;
-    if (activeTab === 'whiskeys') return <WhiskeyCollectionPage />;
+    if (activeTab === 'places') return <PlacesPage />;
     if (activeTab === 'groups') return <GroupsPage />;
     if (activeTab === 'messages') return <MessagesPage />;
-    if (activeTab === 'mybar') return <MyBarPage userId={user.id} />;
     if (activeTab === 'challenges') return <ChallengesPage />;
     if (activeTab === 'agents' && user?.is_admin) return <AgentDashboard />;
 
@@ -235,8 +235,8 @@ export default function App() {
         }}>
           {[
             { id: 'home',       icon: '⌂',  label: 'Home' },
-            { id: 'groups',     icon: '🍶', label: 'Groups' },
-            { id: 'post',       icon: '➕', label: 'Pour',   action: () => setShowPost(true) },
+            { id: 'places',     icon: '📍', label: 'Places' },
+            { id: 'post',       icon: '➕', label: 'Post',   action: () => setShowPost(true) },
             { id: 'messages',   icon: '💬', label: 'DMs' },
             { id: 'profile',    icon: '👤', label: 'Me',     action: () => handleProfileClick(user.id) },
           ].map(tab => (
@@ -256,8 +256,8 @@ export default function App() {
       )}
       {isMobile && <div style={{ height: 70 }} />}
 
-      {/* AI Sommelier floating chat — available everywhere when logged in */}
-      <SommelierChat />
+      {/* The Innkeeper: floating places guide, available everywhere when logged in */}
+      <InnkeeperChat />
     </div>
   );
 }

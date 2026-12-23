@@ -1,110 +1,44 @@
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 
-/* ── 3D Whisky Glass ─────────────────────────────────────────────────── */
-function Glass3D({ accent }) {
+/* ── Gathering mark: three dots circling a centre, in the accent ───── */
+function GatheringMark({ accent }) {
+  const R = 30; // orbit radius
   return (
-    <div style={{
-      perspective: '600px',
-      width: 100, height: 130,
-      position: 'relative',
-      margin: '0 auto',
-    }}>
-      <div style={{
-        width: '100%', height: '100%',
-        transformStyle: 'preserve-3d',
-        animation: 'glassOrbit 3s linear infinite',
-        position: 'relative',
-      }}>
-        {/* Glass body — SVG with CSS 3D */}
-        <svg viewBox="0 0 80 110" width="100" height="130" style={{ position: 'absolute', top: 0, left: 0, filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.35))' }}>
-          {/* Glow behind glass */}
-          <defs>
-            <radialGradient id="glowGrad" cx="50%" cy="80%" r="50%">
-              <stop offset="0%" stopColor={accent} stopOpacity="0.5" />
-              <stop offset="100%" stopColor={accent} stopOpacity="0" />
-            </radialGradient>
-            <linearGradient id="glassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%"   stopColor="rgba(255,255,255,0.35)" />
-              <stop offset="40%"  stopColor="rgba(255,255,255,0.08)" />
-              <stop offset="70%"  stopColor="rgba(255,255,255,0.18)" />
-              <stop offset="100%" stopColor="rgba(255,255,255,0.35)" />
-            </linearGradient>
-            <linearGradient id="liquidGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%"   stopColor="#c8862a" />
-              <stop offset="50%"  stopColor="#e6a832" />
-              <stop offset="100%" stopColor="#8b5e15" />
-            </linearGradient>
-            <clipPath id="glassClip">
-              <polygon points="18,10 62,10 72,95 8,95" />
-            </clipPath>
-          </defs>
-
-          {/* Glow ellipse */}
-          <ellipse cx="40" cy="95" rx="35" ry="12" fill="url(#glowGrad)" />
-
-          {/* Glass outline */}
-          <polygon points="18,10 62,10 72,95 8,95"
-            fill="rgba(200,220,255,0.07)"
-            stroke="rgba(200,220,255,0.45)" strokeWidth="1.5" />
-
-          {/* Liquid fill (animated) */}
-          <g clipPath="url(#glassClip)">
-            <rect x="0" y="40" width="80" height="60"
-              fill="url(#liquidGrad)" opacity="0.88"
-              style={{ animation: 'liquidRise 2.2s cubic-bezier(0.4,0,0.2,1) forwards' }}
-            />
-            {/* Liquid surface shimmer */}
-            <ellipse cx="40" cy="40" rx="22" ry="4"
-              fill="#f0c060" opacity="0.4"
-              style={{ animation: 'liquidRise 2.2s cubic-bezier(0.4,0,0.2,1) forwards' }}
-            />
-          </g>
-
-          {/* Bubbles */}
-          {[{cx:30,cy:80,r:2.5,delay:'0s'},{cx:44,cy:70,r:2,delay:'0.4s'},{cx:35,cy:60,r:1.5,delay:'0.8s'},{cx:50,cy:75,r:1.8,delay:'0.2s'}].map((b,i) => (
-            <circle key={i} cx={b.cx} cy={b.cy} r={b.r}
-              fill="rgba(255,255,255,0.7)"
-              style={{ animation: `bubble 2s ${b.delay} ease-in infinite` }}
-            />
-          ))}
-
-          {/* Glass highlight (left) */}
-          <polygon points="20,12 28,12 20,85 14,85"
-            fill="url(#glassGrad)" opacity="0.6" />
-
-          {/* Glass top rim */}
-          <ellipse cx="40" cy="10" rx="22" ry="5"
-            fill="rgba(200,220,255,0.15)"
-            stroke="rgba(200,220,255,0.5)" strokeWidth="1" />
-
-          {/* Base */}
-          <ellipse cx="40" cy="95" rx="32" ry="7"
-            fill="rgba(150,180,220,0.18)"
-            stroke="rgba(200,220,255,0.4)" strokeWidth="1" />
-          <rect x="28" y="95" width="24" height="6" rx="3"
-            fill="rgba(150,180,220,0.25)"
-            stroke="rgba(200,220,255,0.35)" strokeWidth="1" />
-        </svg>
-
-        {/* Ice cube hint */}
-        <div style={{
-          position: 'absolute', top: 38, left: 28,
-          width: 18, height: 18,
-          background: 'rgba(200,230,255,0.35)',
-          backdropFilter: 'blur(4px)',
-          border: '1px solid rgba(255,255,255,0.6)',
-          borderRadius: 4,
-          transform: 'rotateZ(15deg) rotateX(20deg)',
-          boxShadow: 'inset 0 0 8px rgba(255,255,255,0.4)',
-        }} />
+    <div style={{ width: 100, height: 100, position: 'relative', margin: '0 auto' }}>
+      <style>{`
+        @keyframes gatherOrbit { to { transform: rotate(360deg); } }
+        @keyframes gatherPulse {
+          0%, 100% { transform: translate(-50%, -50%) scale(0.8); opacity: 0.7; }
+          50%      { transform: translate(-50%, -50%) scale(1);   opacity: 1; }
+        }
+      `}</style>
+      <div style={{ position: 'absolute', inset: 0, animation: 'gatherOrbit 6s linear infinite' }}>
+        {[0, 120, 240].map((deg, i) => {
+          const rad = (deg - 90) * Math.PI / 180;
+          return (
+            <span key={deg} style={{
+              position: 'absolute',
+              left: 50 + R * Math.cos(rad), top: 50 + R * Math.sin(rad),
+              width: 22, height: 22, borderRadius: '50%', background: accent,
+              boxShadow: `0 0 18px ${accent}80`,
+              animation: `gatherPulse 1.8s ease-in-out ${i * 0.3}s infinite`,
+              transform: 'translate(-50%, -50%)',
+            }} />
+          );
+        })}
       </div>
+      <span style={{
+        position: 'absolute', left: '50%', top: '50%', width: 12, height: 12,
+        borderRadius: '50%', background: accent, opacity: 0.45,
+        transform: 'translate(-50%, -50%)',
+      }} />
     </div>
   );
 }
 
 /* ── Floating emoji particles ────────────────────────────────────────── */
-const PARTICLES = ['🥃','🍷','🍺','🥂','🍸','🍹','🥃','🍷','🍺'];
+const PARTICLES = ['✨','🌇','🍽️','🎶','👥','🧭','☕','🌙','🎉'];
 
 function Particles() {
   return (
@@ -156,7 +90,7 @@ export default function Splash({ onDone }) {
     }}>
       <Particles />
 
-      {/* Pulse rings behind glass */}
+      {/* Pulse rings behind the mark */}
       {[1, 2].map(i => (
         <div key={i} style={{
           position: 'absolute',
@@ -168,9 +102,9 @@ export default function Splash({ onDone }) {
         }} />
       ))}
 
-      {/* 3D Glass */}
+      {/* Mark */}
       <div style={{ position: 'relative', zIndex: 1, marginBottom: 28 }}>
-        <Glass3D accent={t.accent} />
+        <GatheringMark accent={t.accent} />
       </div>
 
       {/* Brand text */}

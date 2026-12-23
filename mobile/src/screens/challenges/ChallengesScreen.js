@@ -175,8 +175,8 @@ export default function ChallengesScreen({ navigation }) {
           ListHeaderComponent={
             <View style={styles.introWrap}>
               <Text style={[type.body, { color: t.textSecondary, lineHeight: 22 }]}>
-                Little missions to try something new — a style you haven't sipped,
-                a region you haven't wandered. Join at your pace, no pressure.
+                Little missions to try something new — a place you haven't been,
+                a neighbourhood you haven't wandered. Join at your pace, no pressure.
               </Text>
             </View>
           }
@@ -213,7 +213,7 @@ export default function ChallengesScreen({ navigation }) {
             errored ? (
               <EmptyState
                 icon="cloud-offline-outline"
-                title="Couldn't reach the bar"
+                title="Can't connect right now"
                 body="Pull to try again in a moment."
               />
             ) : (

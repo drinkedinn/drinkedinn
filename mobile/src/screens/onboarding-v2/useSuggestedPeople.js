@@ -15,6 +15,7 @@ import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ui';
 import { showReportSheet } from '../../lib/reportSheet';
+import { CHILD_SAFETY_REASON, reportSentMessage } from '../../components/safety/reportCatalog';
 import track from '../../lib/track';
 import * as haptics from '../../ui/haptics';
 
@@ -25,7 +26,7 @@ const REPORT_REASONS = [
   { key: 'spam', label: 'Spam or scam' },
   { key: 'impersonation', label: 'Fake profile or impersonation' },
   { key: 'inappropriate', label: 'Sexual or violent content' },
-  { key: 'csae', label: 'Child safety concern' },
+  CHILD_SAFETY_REASON,
   { key: 'other', label: 'Something else' },
 ];
 
@@ -117,7 +118,7 @@ export default function useSuggestedPeople() {
         if (!reason) return;
         try {
           await api.post('/reports', { target_type: 'user', target_id: person.id, reason });
-          toast?.show('Reported. Our team will review it.', 'success');
+          toast?.show(reportSentMessage(reason), 'success');
           track('onboarding_v2_report', { reason });
         } catch (e) {
           toast?.show(e?.safeMessage || 'Could not send that report.', 'error');

@@ -16,6 +16,7 @@ import { PostSkeleton } from '../components/ui/Skeleton';
 import PostCard from '../components/PostCard';
 import ProfilePillars from './profile';
 import { navigateByName } from '../lib/nav';
+import useExploreUserActions from './explore/useExploreUserActions';
 
 
 function Stat({ value, label }) {
@@ -44,6 +45,16 @@ export default function ProfileScreen({ navigation, route }) {
   const [tab, setTab] = useState('pours');
   const [bar, setBar] = useState(null);
   const [badges, setBadges] = useState(null);
+
+  // Report and block for the member themselves. Their name, headline, bio and
+  // photo are their own words, and someone with no posts has nothing else here
+  // to report, so the profile carries its own ••• (App Store 1.2, Play UGC).
+  // Once they're blocked there is nothing left to show, so leave the screen.
+  const leaveProfile = useCallback(() => {
+    if (navigation.canGoBack?.()) navigation.goBack();
+    else navigateByName(navigation, 'Home');
+  }, [navigation]);
+  const { openMenu: openMemberMenu } = useExploreUserActions({ onBlocked: leaveProfile, surface: 'profile' });
 
   const load = useCallback(async () => {
     try {
@@ -148,6 +159,16 @@ export default function ProfileScreen({ navigation, route }) {
             <Icon name="settings-outline" size={18} color={t.text} />
           </Bounce>
         )}
+        {!isMe && (
+          <Bounce
+            onPress={() => openMemberMenu({ id: targetId, name: profile?.name })}
+            haptic="light"
+            style={[styles.circleBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            accessibilityLabel={`Options for ${profile?.name || 'this member'}`}
+          >
+            <Icon name="ellipsis-horizontal" size={18} color={t.text} />
+          </Bounce>
+        )}
       </View>
 
       <View style={styles.body}>
@@ -182,7 +203,7 @@ export default function ProfileScreen({ navigation, route }) {
         <View style={[styles.stats, { backgroundColor: t.surface, borderColor: t.border }, elevation(t, 1)]}>
           <Stat value={profile.connections} label="Connections" />
           <View style={[styles.div, { backgroundColor: t.divider }]} />
-          <Stat value={profile.posts?.length} label="Pours" />
+          <Stat value={profile.posts?.length} label="Moments" />
           <View style={[styles.div, { backgroundColor: t.divider }]} />
           <Stat value={profile.longest_streak} label="Best streak" />
         </View>
@@ -193,7 +214,17 @@ export default function ProfileScreen({ navigation, route }) {
               <View style={{ flex: 1 }}>
                 <Button label="Edit profile" icon="create-outline" variant="secondary" full onPress={() => navigation.navigate('EditProfile')} />
               </View>
-              <Button label="Taste" icon="library-outline" variant="subtle" onPress={() => navigation.navigate('Taste')} />
+              {/* The Taste hub is gone — its three tabs (collection, bucket list,
+                  ratings) are all Places now. Leaving this would be a dead tap: the
+                  route is no longer registered. navigateByName, not navigate, because
+                  Places is a TAB and an action from a stack screen has to bubble up
+                  rather than resolve against the current navigator. */}
+              <Button
+                label="Places"
+                icon="location-outline"
+                variant="subtle"
+                onPress={() => navigateByName(navigation, 'Places')}
+              />
             </>
           ) : (
             <>

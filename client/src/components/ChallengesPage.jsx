@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import api from '../api';
 import { useTheme } from '../context/ThemeContext';
+import { toLocalDate } from '../lib/time';
 
 const fmtDate = d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const daysLeft = d => Math.max(0, Math.ceil((new Date(d) - Date.now()) / 86400000));
@@ -30,7 +31,7 @@ export default function ChallengesPage() {
   return (
     <div>
       <div style={{ fontWeight: 800, fontSize: 20, color: t.text, marginBottom: 16 }}>⚡ Monthly Challenges</div>
-      <div style={{ fontSize: 14, color: t.textMuted, marginBottom: 20 }}>Join a challenge, sip your way to glory, and climb the leaderboard.</div>
+      <div style={{ fontSize: 14, color: t.textMuted, marginBottom: 20 }}>Join a challenge, go somewhere new, and climb the leaderboard.</div>
 
       {challenges.map(c => (
         <div key={c.id} style={cardStyle}>
@@ -79,7 +80,7 @@ export default function ChallengesPage() {
                     <div style={{ fontWeight: 600, fontSize: 13, color: t.text }}>{entry.name}</div>
                     <div style={{ fontSize: 11, color: t.textFaint }}>{entry.title}</div>
                   </div>
-                  <div style={{ fontSize: 11, color: t.textFaint }}>Joined {new Date(entry.joined_at).toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>
+                  <div style={{ fontSize: 11, color: t.textFaint }}>Joined {toLocalDate(entry.joined_at, 'en-US', { month: 'short', day: 'numeric' })}</div>
                 </div>
               ))}
             </div>

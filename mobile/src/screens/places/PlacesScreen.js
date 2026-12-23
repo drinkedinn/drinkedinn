@@ -266,7 +266,7 @@ export default function PlacesScreen({ navigation }) {
       return (
         <EmptyState
           icon="cloud-offline-outline"
-          title="Can't reach the bar"
+          title="Can't connect right now"
           body={error}
           actionLabel="Try again"
           onAction={onRefresh}

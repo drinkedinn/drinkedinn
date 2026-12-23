@@ -172,7 +172,7 @@ const CATEGORIES = [
   { label: 'threats or violence', test: /threat|violence/i },
   { label: 'underage', test: /underage|minor/i },
   { label: 'harassment or hate', test: /harassment|hate/i },
-  { label: 'unsafe drinking', test: /unsafe_drinking/i },
+  { label: 'unsafe behaviour', test: /unsafe_drinking/i },
   { label: 'spam', test: /spam/i },
   { label: 'impersonation', test: /impersonat/i },
 ];

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import Avatar from '../components/Avatar';
+import { toLocalDate, toLocalDateTime, toLocalTime } from '../lib/time';
 
 // ─── Icons (inline SVG to avoid deps) ────────────────────────────────────────
 const Icon = ({ d, size = 18, color = 'currentColor' }) => (
@@ -38,15 +39,15 @@ const NAV = [
 ];
 
 const MARKETING_SKILLS = [
-  { id: 'social',    icon: '📲', name: 'Social Content',   desc: 'Viral posts for Instagram, LinkedIn & TikTok', prompts: ['Write 5 viral Instagram captions for DrinkedInn that will drive sign-ups from whisky enthusiasts','Write a founder story post about why we built an inn for good moments','Write a TikTok video hook script (first 3 seconds) for DrinkedInn targeting millennials who love craft beer','Generate a week-long content calendar for DrinkedInn social accounts','Write 10 tweet ideas for the @DrinkedInn account that would get high engagement'] },
-  { id: 'community', icon: '🫂', name: 'Community Growth', desc: 'Engagement tactics, ambassador programs',        prompts: ['Design a DrinkedInn ambassador program for power users (whisky connoisseurs, bartenders, sommeliers)','Create 5 community challenges that would boost monthly active users on DrinkedInn','Write engagement prompts for the DrinkedInn Groups feature to reduce churn','Design a referral incentive program: what rewards would motivate drink enthusiasts to invite friends?','Create a "Community of the Month" spotlight strategy to reward active DrinkedInn groups'] },
+  { id: 'social',    icon: '📲', name: 'Social Content',   desc: 'Viral posts for Instagram, LinkedIn & TikTok', prompts: ['Write 5 viral Instagram captions for DrinkedInn that will drive sign-ups from people who love finding new places','Write a founder story post about why we built an inn for good moments','Write a TikTok video hook script (first 3 seconds) for DrinkedInn targeting millennials who love rooftops, street food and live music','Generate a week-long content calendar for DrinkedInn social accounts','Write 10 tweet ideas for the @DrinkedInn account that would get high engagement'] },
+  { id: 'community', icon: '🫂', name: 'Community Growth', desc: 'Engagement tactics, ambassador programs',        prompts: ['Design a DrinkedInn ambassador program for power users (local guides, photographers, café and restaurant regulars)','Create 5 community challenges that would boost monthly active users on DrinkedInn','Write engagement prompts for the DrinkedInn Groups feature to reduce churn','Design a referral incentive program: what rewards would motivate members to invite friends?','Create a "Community of the Month" spotlight strategy to reward active DrinkedInn groups'] },
   { id: 'copy',      icon: '✍️', name: 'Copy & Messaging', desc: 'Taglines, landing page copy, value props',       prompts: ['Write 10 headline variations for the DrinkedInn homepage. Current: "Stories start here." Lead with people, moments and places — never alcohol.','Write the hero section copy for drinkedinn.com — include headline, subheadline, and CTA','Create 5 value proposition statements for DrinkedInn targeting: (1) people who host, (2) people who travel, (3) people building a taste of their own','Write an "About Us" page for DrinkedInn that feels authentic, not corporate','Rewrite the sign-up CTA to maximise conversions. Current CTA: "Pull Up a Chair"'] },
-  { id: 'onboarding',icon: '🚀', name: 'User Onboarding',  desc: 'Improve activation — get users to aha moment',  prompts: ['Design the ideal 3-step onboarding flow for DrinkedInn. What actions = "aha moment"?','Write the welcome email sequence (emails 1-3) for new DrinkedInn signups','Identify the top 3 reasons new DrinkedInn users might churn in week 1 and fixes for each','Create onboarding checklist items that guide users to post their first "pour story"','Write in-app tooltip copy for DrinkedInn\'s key features: Feed, Cheers, Challenges, Groups'] },
+  { id: 'onboarding',icon: '🚀', name: 'User Onboarding',  desc: 'Improve activation — get users to aha moment',  prompts: ['Design the ideal 3-step onboarding flow for DrinkedInn. What actions = "aha moment"?','Write the welcome email sequence (emails 1-3) for new DrinkedInn signups','Identify the top 3 reasons new DrinkedInn users might churn in week 1 and fixes for each','Create onboarding checklist items that guide users to share their first moment','Write in-app tooltip copy for DrinkedInn\'s key features: Feed, Cheers, Challenges, Groups'] },
   { id: 'launch',    icon: '🎯', name: 'Launch Strategy',  desc: 'Product Hunt, Reddit, WhatsApp campaigns',       prompts: ['Write a Product Hunt launch post for DrinkedInn — tagline, description, first comment','Create a Reddit launch strategy: which subreddits, what posts, what tone for DrinkedInn?','Write a WhatsApp/Telegram broadcast message to invite friends to beta test DrinkedInn','Design a "founding member" campaign with perks to get DrinkedInn\'s first 100 users','Create a launch week content calendar: 7 days of posts to build hype for DrinkedInn'] },
-  { id: 'referrals', icon: '🎁', name: 'Referral Program', desc: 'Design a viral referral loop to grow organically',prompts: ['Design a referral program for DrinkedInn. What incentives work for drink enthusiasts?','Write the referral invite email that users would send from DrinkedInn to their friends','Create a "Cheers your squad" campaign — social sharing mechanic for DrinkedInn','Design a tiered referral system: rewards at 1, 5, 10, 25 successful invites','Write push notification copy for the referral program: "Invite a friend to DrinkedInn"'] },
-  { id: 'emails',    icon: '📧', name: 'Email Marketing',  desc: 'Engagement emails, win-back sequences, digests', prompts: ['Write a weekly "What\'s Pouring" digest email template for DrinkedInn subscribers','Create a 3-email win-back sequence for inactive DrinkedInn users (not logged in 30+ days)','Write a "Your friends are active on DrinkedInn" notification email to re-engage users','Design the lifecycle email sequence: signup → 3 days → 7 days → 30 days for DrinkedInn','Write a Monthly Challenges announcement email to drive challenge participation'] },
+  { id: 'referrals', icon: '🎁', name: 'Referral Program', desc: 'Design a viral referral loop to grow organically',prompts: ['Design a referral program for DrinkedInn. What incentives work for a social app about places and moments?','Write the referral invite email that users would send from DrinkedInn to their friends','Create a "Bring your people" campaign — social sharing mechanic for DrinkedInn','Design a tiered referral system: rewards at 1, 5, 10, 25 successful invites','Write push notification copy for the referral program: "Invite a friend to DrinkedInn"'] },
+  { id: 'emails',    icon: '📧', name: 'Email Marketing',  desc: 'Engagement emails, win-back sequences, digests', prompts: ['Write a weekly "This Week on DrinkedInn" digest email template for DrinkedInn subscribers','Create a 3-email win-back sequence for inactive DrinkedInn users (not logged in 30+ days)','Write a "Your friends are active on DrinkedInn" notification email to re-engage users','Design the lifecycle email sequence: signup → 3 days → 7 days → 30 days for DrinkedInn','Write a Monthly Challenges announcement email to drive challenge participation'] },
   { id: 'analytics', icon: '📈', name: 'Analytics & Growth',desc: 'KPIs, growth metrics, A/B test ideas',           prompts: ['What are the 10 most important KPIs for DrinkedInn to track in its first 6 months?','Design an A/B test plan for DrinkedInn\'s sign-up page to improve conversion by 20%','Identify the North Star Metric for DrinkedInn and how to measure it','Create a growth model: what levers, if improved 10%, would double DrinkedInn\'s MAU?','Write a weekly growth report template for DrinkedInn admin to track platform health'] },
-  { id: 'seo',       icon: '🗓️', name: 'Content & SEO',    desc: 'Blog, SEO, content pillars for authority',       prompts: ['Create a 3-month content calendar for the DrinkedInn blog — topics, formats, keywords','Identify 20 SEO keywords DrinkedInn should rank for in the "drink culture" niche','Design 5 content pillars for DrinkedInn\'s brand: what topics to own consistently?','Write a guest post pitch for whisky/beer/wine publications to promote DrinkedInn','Create a "State of Drink Culture" annual report concept to generate PR for DrinkedInn'] },
+  { id: 'seo',       icon: '🗓️', name: 'Content & SEO',    desc: 'Blog, SEO, content pillars for authority',       prompts: ['Create a 3-month content calendar for the DrinkedInn blog — topics, formats, keywords','Identify 20 SEO keywords DrinkedInn should rank for in the "places worth going" niche','Design 5 content pillars for DrinkedInn\'s brand: what topics to own consistently?','Write a guest post pitch for travel, food and city-guide publications to promote DrinkedInn','Create a "Places of the Year" annual report concept to generate PR for DrinkedInn'] },
 ];
 
 // ─── Colour palette (dark admin theme) ───────────────────────────────────────
@@ -347,11 +348,11 @@ export default function AdminApp() {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 16, marginBottom: 24 }}>
                 <StatTile icon="👥" label="Total Users"    value={stats.users}       sub={`+${stats.usersToday} today`}  color={C.purple} />
                 <StatTile icon="📝" label="Total Posts"    value={stats.posts}       sub={`+${stats.postsToday} today`}  color={C.amber} />
-                <StatTile icon="🥂" label="Total Cheers"   value={stats.cheers}                                          color={C.green} />
+                <StatTile icon="❤️" label="Total Cheers"   value={stats.cheers}                                          color={C.green} />
                 <StatTile icon="💬" label="Messages Sent"  value={stats.messages}                                        color={C.accent} />
                 <StatTile icon="🔗" label="Connections"    value={stats.connections}                                     color={C.pink} />
                 <StatTile icon="💭" label="Comments"       value={stats.comments}                                        color={C.purple} />
-                <StatTile icon="🍶" label="Groups"         value={stats.groups}                                          color={C.teal} />
+                <StatTile icon="🫂" label="Groups"         value={stats.groups}                                          color={C.teal} />
                 <StatTile icon="⚡" label="Challenges"     value={stats.challenges}                                      color={C.red} />
               </div>
 
@@ -439,7 +440,7 @@ export default function AdminApp() {
                           </td>
                           <td style={{ padding: '12px 16px', color: C.textMuted, fontSize: 12 }}>{u.email}</td>
                           <td style={{ padding: '12px 16px', color: C.text, fontWeight: 700 }}>{u.post_count}</td>
-                          <td style={{ padding: '12px 16px', color: C.textFaint, fontSize: 12 }}>{new Date(u.created_at).toLocaleDateString()}</td>
+                          <td style={{ padding: '12px 16px', color: C.textFaint, fontSize: 12 }}>{toLocalDate(u.created_at)}</td>
                           <td style={{ padding: '12px 16px' }}>
                             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                               <Badge
@@ -496,8 +497,8 @@ export default function AdminApp() {
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                         <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>{p.name}</span>
                         {p.drink && <Badge label={p.drink} color={C.amber} bg={C.amber + '22'} />}
-                        <span style={{ color: C.textFaint, fontSize: 12 }}>{new Date(p.created_at).toLocaleString()}</span>
-                        <span style={{ color: C.textMuted, fontSize: 12 }}>🥂 {p.cheer_count} &nbsp;💬 {p.comment_count}</span>
+                        <span style={{ color: C.textFaint, fontSize: 12 }}>{toLocalDateTime(p.created_at)}</span>
+                        <span style={{ color: C.textMuted, fontSize: 12 }}>❤️ {p.cheer_count} &nbsp;💬 {p.comment_count}</span>
                       </div>
                       <p style={{ margin: 0, color: C.textMuted, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                         {p.content?.slice(0, 280)}{p.content?.length > 280 ? '…' : ''}
@@ -561,7 +562,7 @@ export default function AdminApp() {
                           </p>
                         )}
                         <div style={{ fontSize: 11, color: C.textFaint }}>
-                          Post #{r.post_id} · {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
+                          Post #{r.post_id} · {toLocalDateTime(r.created_at)}
                         </div>
                       </div>
                       {r.status === 'pending' && (
@@ -623,7 +624,7 @@ export default function AdminApp() {
                               </div>
                             )}
                             <div style={{ color: C.textFaint, marginTop: 4 }}>
-                              Applied {b.created_at ? new Date(b.created_at).toLocaleDateString() : ''}
+                              Applied {toLocalDate(b.created_at)}
                             </div>
                           </div>
                         </div>
@@ -717,7 +718,7 @@ export default function AdminApp() {
                     bg={a.type === 'signup' ? C.green + '22' : C.accent + '22'}
                   />
                   <span style={{ color: C.textFaint, fontSize: 11, flexShrink: 0 }}>
-                    {new Date(a.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {toLocalTime(a.ts, [], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </Card>
               ))}
@@ -831,7 +832,7 @@ function AdminLogin() {
     try {
       const r = await api.post('/auth/login', { email, password });
       if (!r.data.user?.is_admin) { setErr('This account does not have admin access.'); setLoading(false); return; }
-      login(r.data.token, r.data.user);
+      await login(r.data.token, r.data.user);
     } catch (e) {
       setErr(e.response?.data?.error || 'Login failed');
     }

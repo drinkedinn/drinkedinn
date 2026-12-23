@@ -54,6 +54,12 @@ function createApp({ isWorker = IS_WORKER } = {}) {
       });
       app.use('/api/auth/login', authLimiter);
       app.use('/api/auth/register', authLimiter);
+      // The reset endpoints are here too, but note this whole block is inside
+      // `if (!isWorker)` — so on production it does nothing. Their real
+      // throttle is in routes/auth.js, enforced against password_resets, which
+      // survives having no shared memory between isolates.
+      app.use('/api/auth/forgot-password', authLimiter);
+      app.use('/api/auth/reset-password', authLimiter);
     } catch (e) {
       console.warn('rate limiter setup failed:', e.message);
     }
@@ -191,7 +197,13 @@ function createApp({ isWorker = IS_WORKER } = {}) {
 
   // /api/trips is an alias — same handler as /api/places/trips-summary.
   // Keeps a clean public URL for the Trips tab in the mobile app.
-  app.get('/api/trips', require('./middleware/auth'), async (req, res, next) => {
+  //
+  // No auth middleware HERE on purpose. Re-dispatching into the places router
+  // re-runs that router's own `auth` on /trips-summary, so mounting it here as
+  // well made every /api/trips request pay requireAuth twice — two identical
+  // SELECTs on users, measured as 63 subrequests against 62 for the direct
+  // route. The alias is still authenticated, by the route it dispatches to.
+  app.get('/api/trips', async (req, res, next) => {
     req.url = '/trips-summary';
     return require('./routes/places').handle(req, res, next);
   });
@@ -210,7 +222,7 @@ function createApp({ isWorker = IS_WORKER } = {}) {
     const db = require('./db');
     const orchestrator = new Orchestrator(db, {
       orgName: 'DrinkedInn',
-      orgIndustry: 'Social / Beverages',
+      orgIndustry: 'Social / Lifestyle',
       maxAutoSpend: 500,
       llm: { provider: process.env.LLM_PROVIDER || 'simulation' },
     });

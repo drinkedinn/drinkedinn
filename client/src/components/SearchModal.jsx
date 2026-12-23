@@ -51,7 +51,7 @@ export default function SearchModal({ onClose, onUserClick, onHashtagClick }) {
             ref={inputRef}
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search people, drinks, places, #hashtags…"
+            placeholder="Search people, places, moments, #hashtags…"
             onKeyDown={e => {
               if (e.key === 'Enter' && query.startsWith('#')) handleHashtag(query);
               if (e.key === 'Escape') onClose();
@@ -69,14 +69,14 @@ export default function SearchModal({ onClose, onUserClick, onHashtagClick }) {
           {!query.trim() && (
             <div style={{ padding: 32, textAlign: 'center', color: t.textMuted }}>
               <div style={{ fontSize: 40, marginBottom: 8 }}>🔍</div>
-              <div style={{ fontWeight: 600, marginBottom: 6 }}>Search for people, drinks, or stories</div>
-              <div style={{ fontSize: 13 }}>Try a name, a drink, a place, or a #hashtag</div>
+              <div style={{ fontWeight: 600, marginBottom: 6 }}>Search for people, places, or moments</div>
+              <div style={{ fontSize: 13 }}>Try a name, a place, or a #hashtag</div>
             </div>
           )}
 
           {query.trim() && !loading && !hasResults && (
             <div style={{ padding: 40, textAlign: 'center', color: t.textMuted }}>
-              <div style={{ fontSize: 40, marginBottom: 8 }}>🥃</div>
+              <div style={{ fontSize: 40, marginBottom: 8 }}>🔍</div>
               <div>No results for "<strong>{query}</strong>"</div>
               {query.startsWith('#') && (
                 <button onClick={() => handleHashtag(query)} style={{
@@ -145,7 +145,7 @@ export default function SearchModal({ onClose, onUserClick, onHashtagClick }) {
                     {p.content}
                   </div>
                   <div style={{ marginTop: 6, fontSize: 12, color: t.textFaint, display: 'flex', gap: 12 }}>
-                    <span>🍺 {fmtNum(p.cheer_count)}</span>
+                    <span>❤️ {fmtNum(p.cheer_count)}</span>
                     <span>💬 {p.comment_count}</span>
                     <span style={{ marginLeft: 'auto', color: t.link, fontWeight: 500 }}>View profile →</span>
                   </div>

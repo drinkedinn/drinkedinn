@@ -3,8 +3,7 @@ import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import Avatar from './Avatar';
-
-const DRINK_NAMES = { '🥃': 'Whisky', '🍷': 'Wine', '🍺': 'Beer', '🍹': 'Cocktails', '🍸': 'Gin', '🥂': 'Champagne', '🍶': 'Sake', '🧉': 'Mate' };
+import { parseInterests, interestMeta } from '../lib/interests';
 
 const fmtDate = dateStr => {
   const d = new Date(dateStr);
@@ -34,17 +33,14 @@ export default function LeftSidebar({ onProfileClick }) {
     boxShadow: t.shadow, transition: 'background 0.3s, border-color 0.3s',
   };
 
-  // Parse user drinks
-  let userDrinks = {};
-  try { userDrinks = JSON.parse(user?.drinks || '{}'); } catch {}
-  const drinkEntries = Object.entries(userDrinks).sort((a, b) => b[1] - a[1]);
+  const interests = parseInterests(user?.interests);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Profile card */}
       <div style={{ ...cardStyle, overflow: 'hidden' }}>
         <div style={{ height: 72, background: 'linear-gradient(135deg, #0a66c2, #1d8fe8)', position: 'relative' }}>
-          <div style={{ position: 'absolute', inset: 0, background: 'url(https://images.unsplash.com/photo-1516997121675-4c2d1684aa3e?w=400&q=60) center/cover', opacity: 0.2 }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'url(https://images.unsplash.com/photo-1513061379709-ef0cd1695189?w=400&q=60) center/cover', opacity: 0.2 }} />
         </div>
         <div style={{ padding: '0 16px 16px', marginTop: -24 }}>
           <Avatar src={user?.avatar} name={user?.name} size={52} onClick={onProfileClick} style={{
@@ -70,26 +66,27 @@ export default function LeftSidebar({ onProfileClick }) {
         </div>
       </div>
 
-      {/* My Bar */}
+      {/* Interests */}
       <div style={{ ...cardStyle, padding: 16 }}>
-        <div style={{ fontSize: 12, color: t.textMuted, fontWeight: 600, marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>My Bar 🍶</div>
-        {drinkEntries.length === 0 ? (
+        <div style={{ fontSize: 12, color: t.textMuted, fontWeight: 600, marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>Your interests ✨</div>
+        {interests.length === 0 ? (
           <div style={{ color: t.textFaint, fontSize: 13, textAlign: 'center', padding: '12px 0' }}>
-            <div style={{ fontSize: 24, marginBottom: 6 }}>🍸</div>
-            <div>Set up your bar in Edit Profile</div>
+            <div style={{ fontSize: 24, marginBottom: 6 }}>✨</div>
+            <div>Add your interests in Edit Profile</div>
           </div>
         ) : (
-          drinkEntries.map(([emoji, level]) => (
-            <div key={emoji} style={{ marginBottom: 10 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
-                <span style={{ color: t.textSub }}>{emoji} {DRINK_NAMES[emoji] || emoji}</span>
-                <span style={{ color: t.accent, fontWeight: 700 }}>{level}%</span>
-              </div>
-              <div style={{ height: 6, background: t.cardAlt, borderRadius: 3 }}>
-                <div style={{ height: '100%', borderRadius: 3, background: 'linear-gradient(90deg, #f5a623, #ffcc5c)', width: `${level}%`, transition: 'width 0.6s ease' }} />
-              </div>
-            </div>
-          ))
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {interests.map(key => {
+              const m = interestMeta(key);
+              return (
+                <span key={key} style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 4,
+                  padding: '4px 10px', borderRadius: 14, fontSize: 12,
+                  background: t.accentSoft, color: t.accent, fontWeight: 600,
+                }}>{m.emoji} {m.label}</span>
+              );
+            })}
+          </div>
         )}
       </div>
 

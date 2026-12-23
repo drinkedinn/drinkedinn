@@ -37,13 +37,14 @@ import useExploreData from './useExploreData';
 import useExploreSearch from './useExploreSearch';
 import useExplorePostActions from './useExplorePostActions';
 import useExploreUserActions from './useExploreUserActions';
+import useInnkeeperAvailable from '../../hooks/useInnkeeperAvailable';
 import { resolveRouteName } from './exploreLib';
 import { tap } from '../../ui/haptics';
 import track from '../../lib/track';
 
 const TABS = [
   { key: 'people', label: 'People' },
-  { key: 'pours', label: 'Pours' },
+  { key: 'pours', label: 'Moments' },
 ];
 
 // Routes Explore links out to. Several are owned by other modules, so each is
@@ -86,9 +87,14 @@ export default function ExploreScreen({ navigation }) {
 
   const { results, searching, dropAuthor, dropPost } = useExploreSearch(q);
 
+  // The Innkeeper card only shows once the server says the feature can answer.
+  // null means "still asking", so this checks for true, not truthiness: a card
+  // that opens onto "Not switched on yet" is a dead end.
+  const innkeeperAvailable = useInnkeeperAvailable();
+
   // A delete only takes that one moment away. A block has to take the member
-  // with it — /users/discover does not filter blocked accounts server-side, so
-  // without removePerson they'd still be sitting in the people rail.
+  // with it. /users/discover filters blocks server-side, but this screen's
+  // already-loaded people rail would keep them until the next refetch.
   const handleRemoved = useCallback((post, action) => {
     removeAuthor(post);
     // dropAuthor removes EVERY post by that member and the member themselves.
@@ -234,7 +240,7 @@ export default function ExploreScreen({ navigation }) {
       });
     }
 
-    out.push({ key: 'innkeeper', kind: 'innkeeper' });
+    if (innkeeperAvailable === true) out.push({ key: 'innkeeper', kind: 'innkeeper' });
     out.push({ key: 'tonight', kind: 'tonight' });
     out.push({ key: 'challenges', kind: 'challenges' });
 
@@ -245,7 +251,7 @@ export default function ExploreScreen({ navigation }) {
     return out;
   }, [
     loading, isEmpty, error, cityLabel, cityPosts, weekendPosts,
-    trendingPlaces, nearbyPlaces, followingPosts, people,
+    trendingPlaces, nearbyPlaces, followingPosts, people, innkeeperAvailable,
   ]);
 
   const renderSection = useCallback(({ item }) => {
@@ -341,7 +347,7 @@ export default function ExploreScreen({ navigation }) {
       case 'people':
         return (
           <View style={{ marginBottom: 22 }}>
-            <SectionHeader title="People to pour with" subtitle="Faces worth a first round" />
+            <SectionHeader title="People to follow" subtitle="Faces worth meeting" />
             {item.items.map((person) => (
               <PersonRowWithActions
                 key={String(person.id)}
@@ -400,14 +406,14 @@ export default function ExploreScreen({ navigation }) {
             ref={inputRef}
             value={q}
             onChangeText={setQ}
-            placeholder="Search people and pours"
+            placeholder="Search people and moments"
             placeholderTextColor={t.textMuted}
             style={{ flex: 1, color: t.text, fontSize: 15.5, paddingVertical: 12 }}
             autoCapitalize="none"
             autoCorrect={false}
             returnKeyType="search"
             onSubmitEditing={() => Keyboard.dismiss()}
-            accessibilityLabel="Search people and pours"
+            accessibilityLabel="Search people and moments"
           />
           {searching ? (
             <ActivityIndicator size="small" color={t.textMuted} />
@@ -460,7 +466,7 @@ export default function ExploreScreen({ navigation }) {
             searching || results === null ? null : (
               <EmptyState
                 icon="search-outline"
-                title={`No ${tab === 'people' ? 'people' : 'pours'} for “${term}”`}
+                title={`No ${tab === 'people' ? 'people' : 'moments'} for “${term}”`}
                 body="Try another name, a place, or a tag."
               />
             )
@@ -468,7 +474,7 @@ export default function ExploreScreen({ navigation }) {
             <EmptyState
               icon="cloud-offline-outline"
               title="Explore didn't load"
-              body={error || 'Something went wrong on the way to the bar.'}
+              body={error || 'Something went wrong on our end. Try again shortly.'}
               actionLabel="Try again"
               onAction={retry}
             />

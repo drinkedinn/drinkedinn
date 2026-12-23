@@ -11,10 +11,13 @@ const FEATURES = [
   { icon: '💬', title: 'Real Conversations', desc: 'Groups, events and messages with people who care about the same things' },
 ];
 
-const TESTIMONIALS = [
-  { name: 'Arjun S.', title: 'Lagos', text: 'I found my favourite rooftop through someone else\'s Friday night. Now it\'s where we all end up.', avatar: '🌆' },
-  { name: 'Priya K.', title: 'Lisbon', text: 'Two years of nights out, all in one place. It reads like a scrapbook I didn\'t know I was keeping.', avatar: '📸' },
-  { name: 'Dev P.', title: 'Tokyo', text: 'Every trip I take, I come home with a list of places from people who actually live there.', avatar: '🗺️' },
+// Illustrative moments, labelled as examples on the page. These used to be
+// presented as member testimonials under demo-account names, which is an
+// invented endorsement; real quotes can replace them once members give them.
+const EXAMPLE_MOMENTS = [
+  { place: 'A rooftop in Lagos', text: 'Found this rooftop through someone else\'s Friday night. Now it\'s where we all end up.', icon: '🌆' },
+  { place: 'Two years in Lisbon', text: 'Every night out in one place. It reads like a scrapbook I didn\'t know I was keeping.', icon: '📸' },
+  { place: 'A week in Tokyo', text: 'Came home with a list of places from people who actually live there.', icon: '🗺️' },
 ];
 
 export default function LandingPage() {
@@ -95,19 +98,22 @@ export default function LandingPage() {
       {/* ── Testimonials ── */}
       <section style={{ padding: '60px 24px', maxWidth: 900, margin: '0 auto' }}>
         <h2 style={{ textAlign: 'center', fontSize: 28, fontWeight: 800, margin: '0 0 40px', letterSpacing: -0.5 }}>
-          What the bar is saying
+          What a moment looks like
         </h2>
+        <p style={{ textAlign: 'center', color: '#555870', fontSize: 13, margin: '-28px 0 32px' }}>
+          Examples of the kind of thing people share
+        </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
-          {TESTIMONIALS.map(t => (
-            <div key={t.name} style={{ background: '#13161e', border: '1px solid #1f2233', borderRadius: 14, padding: '24px' }}>
+          {EXAMPLE_MOMENTS.map(t => (
+            <div key={t.place} style={{ background: '#13161e', border: '1px solid #1f2233', borderRadius: 14, padding: '24px' }}>
               <div style={{ fontSize: 14, color: '#8b8fa8', lineHeight: 1.6, marginBottom: 16, fontStyle: 'italic' }}>
                 "{t.text}"
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 28 }}>{t.avatar}</span>
+                <span style={{ fontSize: 28 }}>{t.icon}</span>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: 13 }}>{t.name}</div>
-                  <div style={{ color: '#555870', fontSize: 12 }}>{t.title}</div>
+                  <div style={{ fontWeight: 700, fontSize: 13 }}>{t.place}</div>
+                  <div style={{ color: '#555870', fontSize: 12 }}>Example</div>
                 </div>
               </div>
             </div>

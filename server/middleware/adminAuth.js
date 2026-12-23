@@ -73,6 +73,42 @@ function requirePermission(permission) {
   };
 }
 
+/**
+ * The same rule as requirePermission, for a handler whose permission depends
+ * on the request — which outcome a moderator chose, or what kind of thing is
+ * being removed — and so cannot be fixed at mount time.
+ *
+ * Returns null when allowed, or { status, body } to send. When a reason is
+ * required it is recorded on req.adminReason for the audit row, exactly as
+ * requirePermission does.
+ *
+ *   const problem = permissionProblem(req, 'users.ban', { reasonText: req.body.note });
+ *   if (problem) return res.status(problem.status).json(problem.body);
+ */
+function permissionProblem(req, permission, { reasonText, reasonRequired } = {}) {
+  if (!req.admin?.permissions?.has(permission)) {
+    return {
+      status: 403,
+      body: { error: 'Your role does not allow that.', required: permission, role: req.admin?.role },
+    };
+  }
+  const needReason = reasonRequired ?? HIGH_IMPACT.has(permission);
+  if (needReason) {
+    const reason = String(reasonText ?? req.body?.reason ?? '').trim();
+    if (reason.length < 8) {
+      return {
+        status: 400,
+        body: {
+          error: 'This action needs a reason (at least 8 characters). It is recorded in the audit log.',
+          required_field: 'reason',
+        },
+      };
+    }
+    req.adminReason = reason.slice(0, 500);
+  }
+  return null;
+}
+
 // Never let a request body carrying these reach the audit table.
 const SENSITIVE = /password|token|secret|authorization|api[_-]?key|pepper/i;
 
@@ -107,7 +143,10 @@ function auditAdmin(req, res, next) {
       [
         req.user?.id ?? 0,
         action,
-        req.params?.id ? 'id' : null,
+        // A route that names the kind of thing in its path
+        // (DELETE /content/:type/:id) records that kind: "id 7" alone cannot
+        // say whether a comment or a whole group was removed.
+        req.params?.type ? String(req.params.type).slice(0, 40) : (req.params?.id ? 'id' : null),
         req.params?.id != null ? String(req.params.id) : null,
         JSON.stringify({
           role: req.admin?.role || null,
@@ -125,4 +164,4 @@ function auditAdmin(req, res, next) {
   next();
 }
 
-module.exports = { loadAdmin, requirePermission, auditAdmin, safeBody };
+module.exports = { loadAdmin, requirePermission, permissionProblem, auditAdmin, safeBody };

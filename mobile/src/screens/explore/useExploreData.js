@@ -64,10 +64,9 @@ export default function useExploreData() {
     return () => { alive.current = false; };
   }, []);
 
-  // Members blocked during this session. /users/discover and /search do not
-  // filter blocked accounts server-side, so without this a refetch (including
-  // the one PersonRow fires after a connect toggle) puts a member the viewer
-  // just blocked straight back on screen.
+  // Members blocked during this session. /users/discover and /search filter
+  // blocks server-side; this set also hides them from results already on
+  // screen and covers any response that was in flight when the block landed.
   const hidden = useRef(new Set());
   const visible = useCallback(
     (row) => !!row && !hidden.current.has(row.id),

@@ -102,7 +102,8 @@ export function splitReason(reason) {
   return { head: raw.length <= 40 ? raw : '', detail: raw.length <= 40 ? '' : raw, raw };
 }
 
-/** 'unsafe_drinking' → 'Unsafe drinking'. */
+/** 'unsafe_advice' → 'Unsafe advice'. Friendly overrides (e.g. 'unsafe_drinking' →
+ *  'Encourages unsafe behaviour') live in REASON_LABELS, applied by reasonLabel(). */
 export function prettySlug(slug) {
   const s = String(slug ?? '').replace(/[_-]+/g, ' ').trim();
   if (!s) return '';
@@ -116,7 +117,7 @@ const REASON_LABELS = {
   csae: 'CSAE — child safety',
   self_harm: 'Self-harm',
   selfharm: 'Self-harm',
-  unsafe_drinking: 'Unsafe drinking',
+  unsafe_drinking: 'Encourages unsafe behaviour',
   ai_output: 'AI output',
 };
 

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureLibraryAccess } from '../lib/photoAccess';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -69,7 +70,7 @@ export default function CreatePostScreen({ navigation }) {
   const toast = useToast();
 
   const [content, setContent] = useState('');
-  const [drink, setDrink] = useState('🥃');
+  const [drink, setDrink] = useState('✨');
   const [location, setLocation] = useState('');
   const [showLocation, setShowLocation] = useState(false);
   const [image, setImage] = useState(null);
@@ -87,7 +88,7 @@ export default function CreatePostScreen({ navigation }) {
         if (raw) {
           const d = JSON.parse(raw);
           setContent(d.content || '');
-          setDrink(d.drink || '🥃');
+          setDrink(d.drink || '✨');
           setLocation(d.location || '');
           setShowLocation(!!d.location);
           if (d.poll) setPoll(d.poll);
@@ -129,12 +130,12 @@ export default function CreatePostScreen({ navigation }) {
   const pickImage = async (fromCamera) => {
     const perm = fromCamera
       ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      : await ensureLibraryAccess();
     if (!perm.granted) {
       toast?.show(fromCamera ? 'Camera access is needed.' : 'Photo access is needed.', 'error');
       return;
     }
-    const opts = { mediaTypes: ImagePicker.MediaTypeOptions.Images, quality: 0.8, allowsEditing: true, aspect: [4, 3] };
+    const opts = { mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [4, 3] };
     const res = fromCamera
       ? await ImagePicker.launchCameraAsync(opts)
       : await ImagePicker.launchImageLibraryAsync(opts);
@@ -143,7 +144,7 @@ export default function CreatePostScreen({ navigation }) {
 
   const addPhoto = () => {
     if (image) { setImage(null); return; }
-    Alert.alert('Add a photo', 'Show us the glass.', [
+    Alert.alert('Add a photo', 'Show us the moment.', [
       { text: 'Take photo', onPress: () => pickImage(true) },
       { text: 'Choose from library', onPress: () => pickImage(false) },
       { text: 'Cancel', style: 'cancel' },
@@ -166,7 +167,7 @@ export default function CreatePostScreen({ navigation }) {
         const form = new FormData();
         form.append('image', {
           uri: image.uri,
-          name: image.fileName || `pour-${Date.now()}.jpg`,
+          name: image.fileName || `moment-${Date.now()}.jpg`,
           type: image.mimeType || 'image/jpeg',
         });
         const up = await api.post('/upload', form, {
@@ -188,7 +189,7 @@ export default function CreatePostScreen({ navigation }) {
       });
 
       await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
-      toast?.show('Poured. 🥂', 'success');
+      toast?.show('Shared. ✨', 'success');
       navigation.goBack();
     } catch (e) {
       toast?.show(e.safeMessage || 'Could not share that.', 'error');
@@ -206,7 +207,7 @@ export default function CreatePostScreen({ navigation }) {
         <Pressable onPress={close} hitSlop={12} accessibilityLabel="Close composer">
           <Text style={[type.body, { color: t.textSecondary }]}>Cancel</Text>
         </Pressable>
-        <Text style={[type.h3, { color: t.text }]}>New pour</Text>
+        <Text style={[type.h3, { color: t.text }]}>New moment</Text>
         <Button label="Share" size="sm" onPress={submit} loading={posting} disabled={!canPost} />
       </View>
 
@@ -277,7 +278,7 @@ export default function CreatePostScreen({ navigation }) {
               <TextInput
                 value={location}
                 onChangeText={setLocation}
-                placeholder="Where are you pouring?"
+                placeholder="Where are you?"
                 placeholderTextColor={t.textMuted}
                 maxLength={60}
                 style={{ flex: 1, color: t.text, fontSize: 15, paddingVertical: 2 }}
@@ -291,7 +292,7 @@ export default function CreatePostScreen({ navigation }) {
 
           {/* Drink */}
           <Text style={[type.overline, { color: t.textMuted, textTransform: 'uppercase', marginLeft: 16, marginTop: 22, marginBottom: 10 }]}>
-            What are you drinking
+            What made it
           </Text>
           <DrinkPicker value={drink} onChange={setDrink} />
         </ScrollView>

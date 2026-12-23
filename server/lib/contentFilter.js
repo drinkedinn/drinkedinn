@@ -54,24 +54,49 @@ const FLAG = [
 
 const MAX_LEN = 5000;
 
+// What the refusal calls the thing being refused. The filter started on feed
+// posts, so every refusal said "That post…" — which reads oddly on a direct
+// message or a profile bio. The default stays 'post', so existing callers
+// (and anything matching on the post wording) are unchanged.
+const NOUNS = {
+  post: 'posts',
+  comment: 'comments',
+  message: 'messages',
+  group: 'groups',
+  event: 'events',
+  note: 'notes',
+  caption: 'captions',
+  place: 'places',
+  poll: 'polls',
+  profile: 'profiles',
+};
+
+function nounsFor(noun) {
+  const one = NOUNS[noun] ? noun : 'post';
+  return { one, many: NOUNS[one] };
+}
+
 /**
  * Screen a piece of user text before it is stored.
  * @param {string} text
+ * @param {{ noun?: string }} [opts] - what to call the text in the refusal
+ *   ('post' by default; see NOUNS).
  * @returns {{ allowed: boolean, reason: string|null, flags: string[] }}
  */
-function screenContent(text) {
+function screenContent(text, opts = {}) {
   const body = String(text || '');
   const flags = [];
+  const { one, many } = nounsFor(opts.noun);
 
   if (body.length > MAX_LEN) {
-    return { allowed: false, reason: 'That post is too long.', flags };
+    return { allowed: false, reason: `That ${one} is too long.`, flags };
   }
 
   for (const re of HARD_BLOCK) {
     if (re.test(body)) {
       return {
         allowed: false,
-        reason: 'That post breaks our community guidelines. Please rephrase it.',
+        reason: `That ${one} breaks our community guidelines. Please rephrase it.`,
         flags: ['hate-or-abuse'],
       };
     }
@@ -82,7 +107,7 @@ function screenContent(text) {
       return {
         allowed: false,
         reason:
-          'We don\'t allow posts that encourage unsafe drinking. Read our community guidelines for what that covers.',
+          `We don't allow ${many} that encourage dangerous or unsafe behaviour. Read our community guidelines for what that covers.`,
         flags: [why],
       };
     }
@@ -95,4 +120,31 @@ function screenContent(text) {
   return { allowed: true, reason: null, flags };
 }
 
-module.exports = { screenContent, MAX_LEN };
+/**
+ * Screen several fields of one submission (a group's name and description, a
+ * profile's name, headline and bio). Returns the first refusal, or an allowed
+ * result carrying every flag raised.
+ *
+ * Each field is screened ON ITS OWN rather than joined into one string. Joined,
+ * the patterns can match across a field boundary: an event titled "Quiz and a
+ * drink" at "Ocean Drive" reads as "...a drink Ocean Drive", which the
+ * drink-driving rule refuses although neither field says anything of the sort.
+ *
+ * @param {Array<string|null|undefined>} values - empty and missing values are skipped
+ * @param {{ noun?: string }} [opts]
+ * @returns {{ allowed: boolean, reason: string|null, flags: string[] }}
+ */
+function screenFields(values, opts = {}) {
+  const flags = [];
+  for (const v of values || []) {
+    if (v === undefined || v === null) continue;
+    const text = String(v);
+    if (!text.trim()) continue;
+    const r = screenContent(text, opts);
+    if (!r.allowed) return r;
+    for (const f of r.flags) if (!flags.includes(f)) flags.push(f);
+  }
+  return { allowed: true, reason: null, flags };
+}
+
+module.exports = { screenContent, screenFields, MAX_LEN };

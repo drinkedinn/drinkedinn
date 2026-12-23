@@ -1,6 +1,12 @@
 // src/screens/AuthScreen.js
 // Sign in / sign up. Age is verified at registration (the server enforces
-// MIN_AGE independently — this is the first gate, not the only one).
+// the minimum independently — this is the first gate, not the only one).
+//
+// The minimum depends on the country (21 in the US, 19 in Canada, 20 in Japan,
+// and so on). GET /auth/rules needs no sign-in and, with no ?country, resolves
+// the country from the edge header exactly as POST /auth/register does — this
+// screen sends no country_code — so the number shown here is the one the server
+// will apply. Until it answers, or if it fails, we fall back to 18.
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
@@ -15,7 +21,11 @@ import { radius, type } from '../theme/tokens';
 import { Screen, Button, Icon, useToast } from '../components/ui';
 import TextField from '../components/auth/TextField';
 
-const MIN_AGE = 18;
+const FALLBACK_MIN_AGE = 18;
+// Sanity bounds for the server's answer. Prohibited countries come back with
+// available: false (and a sentinel minAge); the server refuses those at
+// register with its own message, so the form keeps the fallback for them.
+const MAX_PLAUSIBLE_MIN_AGE = 30;
 
 function ageFrom(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
@@ -65,6 +75,19 @@ export default function AuthScreen() {
   const [showPw, setShowPw] = useState(false);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [minAge, setMinAge] = useState(FALLBACK_MIN_AGE);
+
+  useEffect(() => {
+    let alive = true;
+    api.get('/auth/rules')
+      .then((r) => {
+        const n = Number(r?.data?.minAge);
+        if (!alive || r?.data?.available === false) return;
+        if (Number.isInteger(n) && n >= FALLBACK_MIN_AGE && n <= MAX_PLAUSIBLE_MIN_AGE) setMinAge(n);
+      })
+      .catch(() => { /* keep the fallback; the server re-checks at register anyway */ });
+    return () => { alive = false; };
+  }, []);
 
   const intro = useRef(new Animated.Value(0)).current;
   const swap = useRef(new Animated.Value(0)).current;
@@ -93,7 +116,7 @@ export default function AuthScreen() {
     if (isRegister) {
       if (!dob) e.dob = 'We need your date of birth.';
       else if (age === null) e.dob = 'Use the format YYYY-MM-DD.';
-      else if (age < MIN_AGE) e.dob = `You must be ${MIN_AGE} or over to join.`;
+      else if (age < minAge) e.dob = `You must be ${minAge} or over to join.`;
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -249,9 +272,9 @@ export default function AuthScreen() {
                   maxLength={10}
                   error={errors.dob}
                   hint={
-                    age !== null && age >= MIN_AGE
+                    age !== null && age >= minAge
                       ? `You're ${age} — welcome in.`
-                      : `You must be ${MIN_AGE} or over. We check this once.`
+                      : `You must be ${minAge} or over. We check this once.`
                   }
                 />
               )}
@@ -269,7 +292,7 @@ export default function AuthScreen() {
                 <Pressable
                   onPress={() =>
                     Linking.openURL(`${ORIGIN}/forgot-password`).catch(() =>
-                      toast?.show('Reach us at hello@drinkedinn.app to reset your password.', 'info')
+                      toast?.show('Could not open the reset page. Check your connection and try again.', 'error')
                     )
                   }
                   style={{ alignSelf: 'center', marginTop: 16 }}
@@ -286,7 +309,7 @@ export default function AuthScreen() {
                 <Icon name="shield-checkmark-outline" size={15} color={t.accent} />
               </View>
               <Text style={[type.caption, { color: t.textMuted, flex: 1, lineHeight: 18 }]}>
-                {MIN_AGE}+ only. By continuing you agree to our{' '}
+                {minAge}+ only. By continuing you agree to our{' '}
                 <Text style={{ color: t.textSecondary, fontWeight: '600' }} onPress={() => Linking.openURL(`${ORIGIN}/terms`).catch(() => {})}>
                   Terms
                 </Text>{' '}
@@ -294,7 +317,7 @@ export default function AuthScreen() {
                 <Text style={{ color: t.textSecondary, fontWeight: '600' }} onPress={() => Linking.openURL(`${ORIGIN}/privacy`).catch(() => {})}>
                   Privacy Policy
                 </Text>
-                , and confirm you're of legal drinking age.
+                , and confirm you meet the minimum age where you live.
               </Text>
             </View>
           </Animated.View>

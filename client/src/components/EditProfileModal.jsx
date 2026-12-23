@@ -3,22 +3,13 @@ import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { enablePush, disablePush, pushSupported } from '../lib/push';
+import { INTERESTS, MIN_INTERESTS, parseInterests } from '../lib/interests';
 
-const DRINKS = [
-  { emoji: '🥃', name: 'Whisky' },
-  { emoji: '🍷', name: 'Wine' },
-  { emoji: '🍺', name: 'Beer' },
-  { emoji: '🍹', name: 'Cocktails' },
-  { emoji: '🍸', name: 'Gin' },
-  { emoji: '🥂', name: 'Champagne' },
-  { emoji: '🍶', name: 'Sake' },
-  { emoji: '🧉', name: 'Mate' },
-];
 
 export default function EditProfileModal({ onClose }) {
   const { user, refreshUser } = useAuth();
   const { t } = useTheme();
-  const [tab, setTab] = useState('profile'); // profile | bar | password | notifications | referrals
+  const [tab, setTab] = useState('profile'); // profile | interests | password | notifications | referrals
 
   // Profile fields
   const [name, setName] = useState(user?.name || '');
@@ -27,10 +18,8 @@ export default function EditProfileModal({ onClose }) {
   const [avatar, setAvatar] = useState(user?.avatar || '');
   const [uploading, setUploading] = useState(false);
 
-  // My Bar
-  let initDrinks = {};
-  try { initDrinks = JSON.parse(user?.drinks || '{}'); } catch {}
-  const [drinkLevels, setDrinkLevels] = useState(initDrinks);
+  // Interests (users.interests, comma-joined on the server)
+  const [interests, setInterests] = useState(() => parseInterests(user?.interests));
 
   // Password
   const [currentPw, setCurrentPw] = useState('');
@@ -49,7 +38,7 @@ export default function EditProfileModal({ onClose }) {
       if (pushOn) { await disablePush(); setPushOn(false); setSuccess('Push notifications turned off.'); }
       else {
         const r = await enablePush();
-        if (r.ok) { setPushOn(true); setSuccess('Push notifications enabled! 🥂'); }
+        if (r.ok) { setPushOn(true); setSuccess('Push notifications enabled! 🔔'); }
         else setError(r.reason === 'denied' ? 'Permission denied in browser.' : 'Push not available on this device.');
       }
     } catch { setError('Could not update push notifications.'); }
@@ -78,22 +67,28 @@ export default function EditProfileModal({ onClose }) {
     finally { setUploading(false); }
   };
 
-  const toggleDrink = emoji => {
-    setDrinkLevels(prev => {
-      const next = { ...prev };
-      if (next[emoji]) delete next[emoji];
-      else next[emoji] = 75;
-      return next;
-    });
+  const toggleInterest = key => {
+    setInterests(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
   };
 
-  const setLevel = (emoji, val) => setDrinkLevels(prev => ({ ...prev, [emoji]: parseInt(val) }));
+  const saveInterests = async () => {
+    if (saving || interests.length < MIN_INTERESTS) return;
+    setSaving(true); setError(''); setSuccess('');
+    try {
+      // home_city is passed through because this endpoint overwrites it.
+      await api.post('/onboarding/interests', { interests, home_city: user?.home_city || '' });
+      await refreshUser();
+      setSuccess('Interests saved!');
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to save');
+    } finally { setSaving(false); }
+  };
 
   const saveProfile = async () => {
     if (!name.trim() || saving) return;
     setSaving(true); setError(''); setSuccess('');
     try {
-      await api.put('/users/me', { name: name.trim(), title, bio, avatar, drinks: drinkLevels, onboarded: true });
+      await api.put('/users/me', { name: name.trim(), title, bio, avatar, onboarded: true });
       await refreshUser();
       setSuccess('Profile saved!');
       setTimeout(onClose, 800);
@@ -189,7 +184,7 @@ export default function EditProfileModal({ onClose }) {
         {/* Tabs */}
         <div style={{ display: 'flex', gap: 4, background: t.cardAlt, borderRadius: 12, padding: 4, marginBottom: 24, flexWrap: 'wrap' }}>
           <button style={tabStyle(tab === 'profile')} onClick={() => { setTab('profile'); setError(''); setSuccess(''); }}>👤 Profile</button>
-          <button style={tabStyle(tab === 'bar')} onClick={() => { setTab('bar'); setError(''); setSuccess(''); }}>🍶 My Bar</button>
+          <button style={tabStyle(tab === 'interests')} onClick={() => { setTab('interests'); setError(''); setSuccess(''); }}>✨ Interests</button>
           <button style={tabStyle(tab === 'password')} onClick={() => { setTab('password'); setError(''); setSuccess(''); }}>🔒 Password</button>
           <button style={tabStyle(tab === 'notifications')} onClick={() => { setTab('notifications'); setError(''); setSuccess(''); loadNotifPrefs(); }}>🔔 Notifs</button>
           <button style={tabStyle(tab === 'referrals')} onClick={() => { setTab('referrals'); setError(''); setSuccess(''); loadReferral(); }}>🎁 Invite</button>
@@ -263,39 +258,27 @@ export default function EditProfileModal({ onClose }) {
           </div>
         )}
 
-        {/* My Bar Tab */}
-        {tab === 'bar' && (
+        {/* Interests Tab */}
+        {tab === 'interests' && (
           <div>
             <p style={{ color: t.textMuted, fontSize: 13, margin: '0 0 20px' }}>
-              Select your drinks and set your enthusiasm level. This shows on your profile.
+              Pick at least {MIN_INTERESTS}. They shape the people and places we suggest to you.
             </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
-              {DRINKS.map(({ emoji, name: drinkName }) => {
-                const selected = emoji in drinkLevels;
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+              {INTERESTS.map(({ key, label, emoji }) => {
+                const selected = interests.includes(key);
                 return (
-                  <div key={emoji} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <button onClick={() => toggleDrink(emoji)} style={{
-                      width: 42, height: 42, borderRadius: 10, fontSize: 20,
-                      background: selected ? t.accentSoft : t.cardAlt,
-                      border: `2px solid ${selected ? t.accent : t.border}`,
-                      cursor: 'pointer', flexShrink: 0,
-                      transform: selected ? 'scale(1.1)' : 'scale(1)',
-                      transition: 'all 0.15s',
-                    }}>{emoji}</button>
-                    <span style={{ width: 72, fontSize: 13, color: selected ? t.text : t.textMuted, fontWeight: selected ? 600 : 400 }}>{drinkName}</span>
-                    {selected ? (
-                      <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <input type="range" min={10} max={100} step={5}
-                          value={drinkLevels[emoji]}
-                          onChange={e => setLevel(emoji, e.target.value)}
-                          style={{ flex: 1, accentColor: t.accent }}
-                        />
-                        <span style={{ fontSize: 12, color: t.accent, fontWeight: 700, minWidth: 32 }}>{drinkLevels[emoji]}%</span>
-                      </div>
-                    ) : (
-                      <div style={{ flex: 1, height: 6, background: t.cardAlt, borderRadius: 3 }} />
-                    )}
-                  </div>
+                  <button key={key} onClick={() => toggleInterest(key)} style={{
+                    display: 'flex', alignItems: 'center', gap: 6,
+                    padding: '8px 14px', borderRadius: 20, fontSize: 13,
+                    background: selected ? t.accentSoft : t.cardAlt,
+                    border: `1.5px solid ${selected ? t.accent : t.border}`,
+                    color: selected ? t.accent : t.textSub,
+                    fontWeight: selected ? 700 : 500, cursor: 'pointer',
+                    transition: 'all 0.15s',
+                  }}>
+                    <span style={{ fontSize: 16 }}>{emoji}</span>{label}
+                  </button>
                 );
               })}
             </div>
@@ -303,13 +286,15 @@ export default function EditProfileModal({ onClose }) {
             {error && <div style={{ color: t.danger, fontSize: 13, marginBottom: 12 }}>{error}</div>}
             {success && <div style={{ color: t.green, fontSize: 13, marginBottom: 12 }}>✓ {success}</div>}
 
-            <button onClick={saveProfile} disabled={saving} style={{
-              width: '100%', background: saving ? t.cardAlt : 'linear-gradient(135deg, #f5a623, #ffcc5c)',
+            <button onClick={saveInterests} disabled={saving || interests.length < MIN_INTERESTS} style={{
+              width: '100%', background: saving || interests.length < MIN_INTERESTS ? t.cardAlt : 'linear-gradient(135deg, #f5a623, #ffcc5c)',
               border: 'none', borderRadius: 20, padding: '12px',
-              color: saving ? t.textMuted : '#fff', fontWeight: 700, fontSize: 14,
-              cursor: saving ? 'wait' : 'pointer', transition: 'all 0.2s',
+              color: saving || interests.length < MIN_INTERESTS ? t.textMuted : '#fff', fontWeight: 700, fontSize: 14,
+              cursor: saving ? 'wait' : interests.length < MIN_INTERESTS ? 'not-allowed' : 'pointer', transition: 'all 0.2s',
             }}>
-              {saving ? 'Saving…' : '🍶 Save My Bar'}
+              {saving ? 'Saving…'
+                : interests.length < MIN_INTERESTS ? `Pick ${MIN_INTERESTS - interests.length} more`
+                : 'Save interests'}
             </button>
           </div>
         )}
@@ -359,12 +344,12 @@ export default function EditProfileModal({ onClose }) {
               Choose which notifications you want to receive.
             </p>
             {[
-              { key: 'cheers',     emoji: '🥂', label: 'Cheers',          desc: 'When someone cheers your post' },
+              { key: 'cheers',     emoji: '❤️', label: 'Cheers',          desc: 'When someone cheers your post' },
               { key: 'comments',   emoji: '💬', label: 'Comments',        desc: 'When someone comments on your post' },
               { key: 'follows',    emoji: '👥', label: 'New followers',    desc: 'When someone follows you' },
               { key: 'messages',   emoji: '✉️', label: 'Direct messages', desc: 'When you receive a DM' },
               { key: 'challenges', emoji: '⚡', label: 'Challenges',      desc: 'Challenge updates and reminders' },
-              { key: 'groups',     emoji: '🍶', label: 'Groups',          desc: 'Activity in your groups' },
+              { key: 'groups',     emoji: '👥', label: 'Groups',          desc: 'Activity in your groups' },
               { key: 'digest',     emoji: '📧', label: 'Weekly digest',   desc: 'Weekly summary of what you missed' },
             ].map(item => (
               <div key={item.key} style={{
@@ -488,7 +473,7 @@ export default function EditProfileModal({ onClose }) {
 
                 {/* Share buttons */}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                  <a href={`https://wa.me/?text=${encodeURIComponent(`Join me on DrinkedInn! 🥃 ${window.location.origin}/?ref=${referralCode}`)}`}
+                  <a href={`https://wa.me/?text=${encodeURIComponent(`Join me on DrinkedInn! ✨ ${window.location.origin}/?ref=${referralCode}`)}`}
                     target="_blank" rel="noreferrer"
                     style={{ flex: 1, minWidth: 120, textAlign: 'center', background: '#25D366', color: '#fff', borderRadius: 10, padding: '10px', textDecoration: 'none', fontWeight: 700, fontSize: 13 }}>
                     WhatsApp

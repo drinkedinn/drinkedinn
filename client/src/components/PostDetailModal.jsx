@@ -3,15 +3,9 @@ import { useState, useEffect } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { timeAgo } from '../lib/time';
 
 const fmtNum = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : n;
-const fmtTime = iso => {
-  const diff = (Date.now() - new Date(iso)) / 1000;
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-};
 
 export default function PostDetailModal({ post: initial, onClose, onUserClick }) {
   const { user } = useAuth();
@@ -68,7 +62,7 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
             </div>
             <div style={{ color: t.textMuted, fontSize: 12 }}>{post.title}</div>
             <div style={{ color: t.textFaint, fontSize: 11, display: 'flex', gap: 8 }}>
-              <span>{fmtTime(post.created_at)}</span>
+              <span>{timeAgo(post.created_at)}</span>
               {post.location && <><span>•</span><span>📍 {post.location}</span></>}
             </div>
           </div>
@@ -105,8 +99,8 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
 
           {/* Stats bar */}
           <div style={{ padding: '10px 20px', display: 'flex', justifyContent: 'space-between', color: t.textFaint, fontSize: 13, borderTop: `1px solid ${t.borderSub}`, borderBottom: `1px solid ${t.borderSub}` }}>
-            <span>🍺 {fmtNum(post.cheer_count)} cheers</span>
-            <span>{post.comment_count} comments · {fmtNum(post.repour_count)} repours</span>
+            <span>❤️ {fmtNum(post.cheer_count)} cheers</span>
+            <span>{post.comment_count} comments · {fmtNum(post.repour_count)} reshares</span>
           </div>
 
           {/* Action buttons */}
@@ -119,7 +113,7 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
               onMouseEnter={e => { e.currentTarget.style.background = t.cardAlt; e.currentTarget.style.color = t.accent; }}
               onMouseLeave={e => { e.currentTarget.style.background = 'none'; e.currentTarget.style.color = post.user_cheered ? t.accent : t.textMuted; }}
             >
-              <span style={{ fontSize: 16 }}>{post.user_cheered ? '🍺' : '🥂'}</span>
+              <span style={{ fontSize: 16 }}>{post.user_cheered ? '❤️' : '🤍'}</span>
               <span>{post.user_cheered ? 'Cheers!' : 'Cheers'}</span>
             </button>
             <button onClick={() => { navigator.clipboard?.writeText(window.location.origin); }} style={{
@@ -142,7 +136,7 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
             {loading && <div style={{ color: t.textMuted, fontSize: 13 }}>Loading comments…</div>}
             {!loading && comments.length === 0 && (
               <div style={{ textAlign: 'center', color: t.textMuted, fontSize: 13, padding: '20px 0' }}>
-                No comments yet. Start the conversation! 🥃
+                No comments yet. Start the conversation! 💬
               </div>
             )}
             {comments.map(c => (
@@ -151,7 +145,7 @@ export default function PostDetailModal({ post: initial, onClose, onUserClick })
                 <div style={{ flex: 1, background: t.cardAlt, borderRadius: 12, padding: '10px 14px', border: `1px solid ${t.border}` }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                     <span style={{ fontWeight: 600, fontSize: 13, color: t.text }}>{c.name}</span>
-                    <span style={{ fontSize: 11, color: t.textFaint }}>{fmtTime(c.created_at)}</span>
+                    <span style={{ fontSize: 11, color: t.textFaint }}>{timeAgo(c.created_at)}</span>
                   </div>
                   <div style={{ fontSize: 14, color: t.textSub }}>{c.content}</div>
                 </div>

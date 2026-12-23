@@ -1,16 +1,8 @@
 // src/screens/messages/timeAgo.js
 // Short and long relative-time helpers used across the messages module.
-// SQLite returns UTC datetimes as "YYYY-MM-DD HH:MM:SS"; we normalise that
-// to an ISO string with a "Z" so Date() interprets it as UTC on both platforms.
-
-function toDate(ts) {
-  if (!ts && ts !== 0) return null;
-  if (typeof ts === 'number') return new Date(ts);
-  const raw = String(ts);
-  const iso = raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z';
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? null : d;
-}
+// SQLite returns UTC datetimes as "YYYY-MM-DD HH:MM:SS"; lib/time pins that
+// to UTC so Date() reads it the same way on both platforms.
+import { parseServerDate as toDate } from '../../lib/time';
 
 /** Compact ("5m", "3h", "Mon", "Mar 12") — for conversation-list timestamps. */
 export function timeAgoShort(ts) {

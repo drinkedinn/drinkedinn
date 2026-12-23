@@ -8,7 +8,9 @@ const api = axios.create({ baseURL: BASE });
 
 api.interceptors.request.use(config => {
   const token = localStorage.getItem('di_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  // A caller that sets its own Authorization keeps it. /delete-account signs a
+  // signed-out visitor in for that one request without storing the session.
+  if (token && !config.headers.Authorization) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -25,12 +27,20 @@ const CREDENTIAL_CHECKS = [
   '/auth/reset-password',
 ];
 
-const isCredentialCheck = (url = '') => CREDENTIAL_CHECKS.some((p) => String(url).includes(p));
+// DELETE /users/me re-checks the account password before erasing anything,
+// and the server has answered a wrong one with 401 (it is moving to 403).
+// Without this, one typo on the deletion page would sign the person out and
+// reload it. The page tells a wrong password from a dead session itself.
+const isAccountDeletion = (config = {}) =>
+  String(config.method || '').toLowerCase() === 'delete' && /\/users\/me\/?$/.test(String(config.url || ''));
+
+const isCredentialCheck = (config = {}) =>
+  isAccountDeletion(config) || CREDENTIAL_CHECKS.some((p) => String(config.url || '').includes(p));
 
 api.interceptors.response.use(
   res => res,
   err => {
-    if (err.response?.status === 401 && !isCredentialCheck(err.config?.url)) {
+    if (err.response?.status === 401 && !isCredentialCheck(err.config)) {
       localStorage.removeItem('di_token');
       localStorage.removeItem('di_user');
       // Reload to a clean signed-out state, but guard against an infinite loop:

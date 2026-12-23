@@ -110,10 +110,10 @@ export default function AgeVerificationScreen({ navigation }) {
             <Text style={[type.h3, { color: t.text }]}>{meta.label}</Text>
             <Text style={[type.caption, { color: t.textSecondary, marginTop: 3 }]}>
               {level > 0
-                ? 'You have full access to age-restricted content.'
+                ? 'Your age is verified. There is nothing else to do.'
                 : status?.required
                   ? `Your country requires a verified age check.`
-                  : 'Optional — unlocks brand content and early access.'}
+                  : 'Optional — you can use DrinkedInn without it.'}
             </Text>
           </View>
         </View>
@@ -131,8 +131,8 @@ export default function AgeVerificationScreen({ navigation }) {
           <>
             <Text style={[type.body, { color: t.textSecondary, lineHeight: 22, marginTop: 22, marginBottom: 18 }]}>
               {status?.minAge
-                ? `You told us you're over ${status.minAge}. A quick check confirms it, so we can show you age-restricted content responsibly.`
-                : 'A quick check confirms your age so we can show age-restricted content responsibly.'}
+                ? `You told us you're over ${status.minAge}. A quick check with a trusted provider confirms it.`
+                : 'A quick check with a trusted provider confirms your age.'}
             </Text>
 
             {PROMISES.map((p) => (

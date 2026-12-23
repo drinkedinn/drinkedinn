@@ -23,8 +23,9 @@ iOS simulator, `a` for an Android emulator.
 |---|---|---|
 | Auth | `src/screens/AuthScreen.js` | Login + register, 18+ date-of-birth gate |
 | Feed | `src/screens/FeedScreen.js` | Stories row, skeletons, pull-to-refresh, staggered reveals |
-| Composer | `src/screens/CreatePostScreen.js` | Photo upload, drink picker, location |
-| Explore | `src/screens/ExploreScreen.js` | Discover + connect, live search |
+| Composer | `src/screens/CreatePostScreen.js` | Photo upload, moment picker, location, poll |
+| Explore | `src/screens/explore/ExploreScreen.js` | Discover + connect, live search |
+| Places | `src/screens/places/PlacesScreen.js` | Nearby, Trending, Saved, Visited, Trips, search |
 | Activity | `src/screens/NotificationsScreen.js` | Batched notifications ("X and 3 others") |
 | Profile | `src/screens/ProfileScreen.js` | Own + others, stats, streak, connect |
 | Post detail | `src/screens/PostDetailScreen.js` | Comments thread |
@@ -39,8 +40,10 @@ iOS simulator, `a` for an Android emulator.
 - **Staggered list reveals** (`components/FadeInItem.js`)
 - Haptics throughout — light on tap, medium on commit, success on cheer
 
-Design tokens live in `src/theme.js` — one committed dark theme: bar-at-night
-charcoal-navy, whisky amber accent, LinkedIn blue as the secondary.
+Design tokens live in `src/theme/tokens.js` — a warm light palette (the
+default) and a dark one, both with an amber accent and a blue secondary.
+Account → Appearance switches between them. `src/theme.js` is the older
+dark-only palette, still imported by a few early components.
 
 ## Ship it to the stores
 

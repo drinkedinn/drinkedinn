@@ -2,8 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-
-const fmtTime = iso => { const diff = (Date.now() - new Date(iso)) / 1000; if (diff < 60) return 'now'; if (diff < 3600) return `${Math.floor(diff / 60)}m`; if (diff < 86400) return `${Math.floor(diff / 3600)}h`; return `${Math.floor(diff / 86400)}d`; };
+import { timeAgoShort } from '../lib/time';
 
 export default function MessagesPage({ openUserId = null, openUserName = null, openUserAvatar = null }) {
   const { user } = useAuth();
@@ -66,7 +65,7 @@ export default function MessagesPage({ openUserId = null, openUserName = null, o
               <div style={{ fontWeight: c.unread > 0 ? 700 : 600, fontSize: 13, color: t.text }}>{c.name}</div>
               <div style={{ fontSize: 12, color: t.textMuted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.last_message}</div>
             </div>
-            <div style={{ fontSize: 11, color: t.textFaint, flexShrink: 0 }}>{fmtTime(c.last_at)}</div>
+            <div style={{ fontSize: 11, color: t.textFaint, flexShrink: 0 }}>{timeAgoShort(c.last_at)}</div>
           </div>
         ))}
       </div>
@@ -94,7 +93,7 @@ export default function MessagesPage({ openUserId = null, openUserName = null, o
                     boxShadow: t.shadow,
                   }}>
                     {m.content}
-                    <div style={{ fontSize: 10, opacity: 0.7, marginTop: 4, textAlign: 'right' }}>{fmtTime(m.created_at)}</div>
+                    <div style={{ fontSize: 10, opacity: 0.7, marginTop: 4, textAlign: 'right' }}>{timeAgoShort(m.created_at)}</div>
                   </div>
                 </div>
               );

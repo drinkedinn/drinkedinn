@@ -7,7 +7,7 @@
 //     (server/routes/stories.js), so the client filters by author and nothing
 //     else. Tapping one opens the existing full-screen viewer.
 //   • Highlights — moments with a photo from the last 90 days, ordered by how
-//     many people raised a glass to them. This is the "past highlights" strip:
+//     many people cheered them. This is the "past highlights" strip:
 //     the nights that stuck, not a second copy of the grid.
 //
 // Stories carry a drink glyph rather than an image (the stories table has no
@@ -65,7 +65,7 @@ function LiveTile({ story, onPress, onOptions }) {
         >
           <View style={[styles.ringInner, { backgroundColor: t.bg }]}>
             <LinearGradient colors={colors} style={styles.liveFace}>
-              <Text style={{ fontSize: 24 }}>{story?.drink || '🍹'}</Text>
+              <Text style={{ fontSize: 24 }}>{story?.drink || '✨'}</Text>
             </LinearGradient>
           </View>
         </LinearGradient>
@@ -122,7 +122,7 @@ function HighlightTile({ post, onPress, onOptions }) {
         <View style={styles.highlightFoot} pointerEvents="none">
           {cheers > 0 && (
             <View style={styles.cheerRow}>
-              <Icon name="beer" size={12} color="#FFFFFF" />
+              <Icon name="heart" size={12} color="#FFFFFF" />
               <Text style={styles.cheerText}>{cheers}</Text>
             </View>
           )}
@@ -196,7 +196,7 @@ export default function StoriesPillar({
         )}
         <PillarEmpty
           icon="sparkles-outline"
-          title={isMe ? 'Nothing live right now' : 'No moments yet'}
+          title="Nothing live right now"
           body={
             isMe
               ? 'Share a moment and it stays up for 24 hours. The people you know see it first.'
@@ -256,7 +256,7 @@ export default function StoriesPillar({
         <View>
           <SectionHeading
             title="Highlights"
-            caption="The last 90 days, by the ones people raised a glass to"
+            caption="The last 90 days, by the ones people cheered most"
           />
           <ScrollView
             horizontal

@@ -3,13 +3,13 @@ import { useState, useEffect } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { MOMENTS } from '../lib/interests';
 
 export default function Stories() {
   const { user } = useAuth();
   const { t } = useTheme();
   const [stories, setStories] = useState([]);
   const [showDrinkPicker, setShowDrinkPicker] = useState(false);
-  const drinks = ['🥃', '🍺', '🍷', '🍹', '🍸', '🥂', '🍶', '🧉'];
 
   useEffect(() => {
     api.get('/stories').then(r => setStories(r.data)).catch(() => {});
@@ -25,15 +25,15 @@ export default function Stories() {
   return (
     <div className="fadeInUp" style={{ background: t.card, borderRadius: 16, padding: '16px 20px', border: `1px solid ${t.border}`, marginBottom: 16, boxShadow: t.shadow, transition: 'background 0.3s, border-color 0.3s' }}>
       <div style={{ fontSize: 12, color: t.textMuted, fontWeight: 600, marginBottom: 12, letterSpacing: 0.5, textTransform: 'uppercase' }}>
-        Sip Stories • Live
+        Stories • Live
       </div>
 
       {showDrinkPicker && (
         <div className="slideDown" style={{ marginBottom: 12, padding: 12, background: t.accentSoft, borderRadius: 12, border: `1px solid ${t.border}` }}>
           <div style={{ fontSize: 12, color: t.textMuted, marginBottom: 8 }}>Share a moment</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {drinks.map(d => (
-              <button key={d} onClick={() => addStory(d)} style={{
+            {MOMENTS.map(({ emoji: d, label }) => (
+              <button key={d} title={label} aria-label={label} onClick={() => addStory(d)} style={{
                 fontSize: 24, background: t.card, border: `1.5px solid ${t.border}`,
                 borderRadius: 10, padding: '6px 10px', cursor: 'pointer',
                 transition: 'transform 0.15s, border-color 0.15s', boxShadow: t.shadow,

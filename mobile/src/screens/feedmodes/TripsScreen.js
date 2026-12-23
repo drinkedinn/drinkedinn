@@ -23,6 +23,7 @@ import PostCard from '../../components/PostCard';
 import usePostActions from '../../hooks/usePostActions';
 import track from '../../lib/track';
 import { navigateByName } from '../../lib/nav';
+import { parseServerDate } from '../../lib/time';
 
 // Case-insensitive, whitespace-tolerant grouping. "The Dead Rabbit" and
 // " the dead rabbit " belong together, but preserve the first-seen casing for
@@ -38,8 +39,8 @@ function groupByPlace(posts) {
   }
   // Sections ordered by newest post in that place — most alive places float up.
   return [...map.values()].sort((a, b) => {
-    const ta = new Date(a.data[0]?.created_at || 0).getTime();
-    const tb = new Date(b.data[0]?.created_at || 0).getTime();
+    const ta = parseServerDate(a.data[0]?.created_at)?.getTime() ?? 0;
+    const tb = parseServerDate(b.data[0]?.created_at)?.getTime() ?? 0;
     return tb - ta;
   });
 }

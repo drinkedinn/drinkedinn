@@ -7,6 +7,8 @@
 // pass through untouched, so the rail and viewer will pick them up as they
 // arrive without a client change.
 
+import { parseServerDate } from '../../lib/time';
+
 export function groupStoriesByUser(list, { currentUserId, seenSet } = {}) {
   const arr = Array.isArray(list) ? list : [];
   const byUser = new Map();
@@ -51,19 +53,14 @@ export function groupStoriesByUser(list, { currentUserId, seenSet } = {}) {
 }
 
 function tsOf(s) {
-  if (!s?.created_at) return 0;
-  const raw = String(s.created_at);
-  const d = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z');
-  const n = d.getTime();
-  return isNaN(n) ? 0 : n;
+  return parseServerDate(s?.created_at)?.getTime() ?? 0;
 }
 
 export function timeAgoShort(ts) {
-  if (!ts) return '';
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z');
+  const d = parseServerDate(ts);
+  if (!d) return '';
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (isNaN(s) || s < 0) return 'now';
+  if (s < 0) return 'now';
   if (s < 60) return 'now';
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86400) return `${Math.floor(s / 3600)}h`;

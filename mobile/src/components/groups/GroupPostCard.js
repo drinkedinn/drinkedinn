@@ -15,13 +15,12 @@ import { useTheme } from '../../theme/ThemeContext';
 import { radius, type } from '../../theme/tokens';
 import { Icon, Avatar, Bounce } from '../ui';
 import { useAuth } from '../../context/AuthContext';
+import { parseServerDate } from '../../lib/time';
 
 function timeAgo(ts) {
-  if (!ts) return '';
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : raw.replace(' ', 'T') + 'Z');
+  const d = parseServerDate(ts);
+  if (!d) return '';
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
-  if (isNaN(s) || s < 0) return '';
   if (s < 60) return 'now';
   if (s < 3600) return `${Math.floor(s / 60)}m`;
   if (s < 86400) return `${Math.floor(s / 3600)}h`;

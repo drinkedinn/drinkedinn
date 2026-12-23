@@ -52,7 +52,7 @@ export default function CreateEventScreen({ navigation }) {
   const [title, setTitle] = useState('');
   const [location, setLocation] = useState('');
   const [when, setWhen] = useState(defaultWhen);
-  const [drink, setDrink] = useState('🍹');
+  const [drink, setDrink] = useState('✨');
   const [submitting, setSubmitting] = useState(false);
   const restored = useRef(false);
 
@@ -120,7 +120,7 @@ export default function CreateEventScreen({ navigation }) {
       });
       await AsyncStorage.removeItem(DRAFT_KEY).catch(() => {});
       track('event_create');
-      toast?.show('Event created. Round them up.', 'success');
+      toast?.show('Event created. Now rally your people.', 'success');
       // Modal → returning to the list, which refetches on focus and puts the
       // new event at the top. Safer than replacing a modal presentation with
       // a stack screen.
@@ -218,15 +218,12 @@ export default function CreateEventScreen({ navigation }) {
             </View>
           </View>
 
-          {/* Drink */}
+          {/* What to expect (still stored in the `drink` field) */}
           <View style={{ marginTop: 22 }}>
             <View style={{ paddingHorizontal: 16 }}>
-              <FieldLabel icon="wine-outline">What you'll pour</FieldLabel>
+              <FieldLabel icon="sparkles-outline">What to expect</FieldLabel>
             </View>
             <DrinkChipPicker value={drink} onChange={setDrink} />
-            <Text style={[type.caption, { color: t.textMuted, paddingHorizontal: 16, marginTop: 10, lineHeight: 17 }]}>
-              Zero-proof is always on the menu — pick what fits the room.
-            </Text>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

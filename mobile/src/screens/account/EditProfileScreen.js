@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, ScrollView, StyleSheet, KeyboardAvoidingView, Platform, Pressable } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureLibraryAccess } from '../../lib/photoAccess';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -56,10 +57,10 @@ export default function EditProfileScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
 
   const pickAvatar = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    const perm = await ensureLibraryAccess();
     if (!perm.granted) { toast?.show('Photo access is needed to change your picture.', 'error'); return; }
     const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: ['images'],
       quality: 0.8, allowsEditing: true, aspect: [1, 1],
     });
     if (res.canceled || !res.assets?.[0]) return;
@@ -123,8 +124,8 @@ export default function EditProfileScreen({ navigation }) {
           </View>
 
           <Field label="Name" value={name} onChangeText={setName} placeholder="Your name" maxLength={60} autoCapitalize="words" />
-          <Field label="Headline" value={title} onChangeText={setTitle} placeholder="CFO by day, sommelier by night" maxLength={80} />
-          <Field label="Bio" value={bio} onChangeText={setBio} placeholder="What are you drinking these days?" multiline maxLength={MAX_BIO} counter />
+          <Field label="Headline" value={title} onChangeText={setTitle} placeholder="CFO by day, rooftop finder by night" maxLength={80} />
+          <Field label="Bio" value={bio} onChangeText={setBio} placeholder="Where have you been lately?" multiline maxLength={MAX_BIO} counter />
 
           <View style={[styles.readonly, { backgroundColor: t.surfaceAlt, borderColor: t.border }]}>
             <Icon name="mail-outline" size={16} color={t.textMuted} />

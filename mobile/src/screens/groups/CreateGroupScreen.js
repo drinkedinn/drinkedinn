@@ -60,12 +60,12 @@ export default function CreateGroupScreen({ navigation }) {
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [drink, setDrink] = useState('🥃');
+  const [drink, setDrink] = useState('✨');
   const [creating, setCreating] = useState(false);
   const nameRef = useRef(null);
 
   const dirty = useMemo(
-    () => name.trim() || description.trim() || drink !== '🥃',
+    () => name.trim() || description.trim() || drink !== '✨',
     [name, description, drink]
   );
 
@@ -169,7 +169,7 @@ export default function CreateGroupScreen({ navigation }) {
                 ref={nameRef}
                 value={name}
                 onChangeText={setName}
-                placeholder="Whisky Wednesdays"
+                placeholder="Rooftop Wednesdays"
                 placeholderTextColor={t.textMuted}
                 style={[type.body, { color: t.text, flex: 1, paddingVertical: Platform.OS === 'ios' ? 12 : 8 }]}
                 maxLength={NAME_MAX + 20}
@@ -231,7 +231,7 @@ export default function CreateGroupScreen({ navigation }) {
             <View style={{ flex: 1 }}>
               <Text style={[type.label, { color: t.text }]}>Everyone can find this group</Text>
               <Text style={[type.caption, { color: t.textSecondary, marginTop: 3, lineHeight: 17 }]}>
-                Groups on DrinkedInn are open — anyone can browse and join. Private groups are coming soon.
+                Groups on DrinkedInn are open — anyone can browse and join.
               </Text>
             </View>
           </View>

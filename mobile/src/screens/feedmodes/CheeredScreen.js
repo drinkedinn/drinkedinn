@@ -67,7 +67,7 @@ export default function CheeredScreen({ navigation }) {
     <Screen>
       <Header
         title="Moments you cheered"
-        subtitle={!loading && posts.length ? `${posts.length} saved to raise a glass to` : undefined}
+        subtitle={!loading && posts.length ? `${posts.length} saved so far` : undefined}
         onBack={() => navigation.goBack()}
       />
 
@@ -99,7 +99,7 @@ export default function CheeredScreen({ navigation }) {
           ListFooterComponent={
             posts.length > 0 ? (
               <Text style={[type.caption, { color: t.textMuted, textAlign: 'center', paddingVertical: 22 }]}>
-                Every cheers you've raised, right here.
+                Every moment you've cheered, right here.
               </Text>
             ) : null
           }
@@ -107,7 +107,7 @@ export default function CheeredScreen({ navigation }) {
             <EmptyState
               icon="heart-outline"
               title="No cheers yet"
-              body="Tap the pint on a moment to save it here. It's your way of saying, this one mattered."
+              body="Tap the heart on a moment to save it here. It's your way of saying, this one mattered."
               actionLabel="Find something worth a cheers"
               onAction={() => navigateByName(navigation, 'Home')}
             />

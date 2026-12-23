@@ -113,7 +113,7 @@ export default function TonightRail({ limit = 6, onSeeAll }) {
         <View style={{ flex: 1 }}>
           <Text style={[type.h2, { color: t.text }]}>Tonight & upcoming</Text>
           <Text style={[type.caption, { color: t.textMuted, marginTop: 2 }]}>
-            Small rounds, big nights — whichever suits you
+            Small get-togethers, big nights — whichever suits you
           </Text>
         </View>
         <Bounce onPress={seeAll} haptic="light" hitSlop={8} accessibilityLabel="See all events">
