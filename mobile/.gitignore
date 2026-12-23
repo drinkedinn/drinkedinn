@@ -11,3 +11,14 @@ web-build/
 # can disagree silently.
 /ios
 /android
+
+# Store signing and upload credentials. Never commit these.
+# play-service-account.json is the Google Play upload key that eas.json's
+# submit.production.android.serviceAccountKeyPath points at; anyone holding it
+# can publish builds of the app. The others are Apple keys, certificates and
+# provisioning profiles. (google-services.json is a public client config and
+# is fine to commit, so it is not listed.)
+play-service-account.json
+*.p8
+*.p12
+*.mobileprovision

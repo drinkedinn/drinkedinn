@@ -62,3 +62,10 @@ dump.sql
 .dev.vars
 .dev.vars.*
 .env*
+
+# Store signing and upload credentials (see mobile/.gitignore). Repeated here
+# so they stay ignored whichever directory is the git root.
+play-service-account*.json
+*.p8
+*.p12
+*.mobileprovision

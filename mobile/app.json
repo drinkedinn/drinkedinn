@@ -22,6 +22,36 @@
         "NSFaceIDUsageDescription": "DrinkedInn uses Face ID to unlock the app when app lock is turned on.",
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocationWhenInUseUsageDescription": "DrinkedInn uses your approximate location to show places near you in Nearby, and, if you choose, to pin a place you add (rounded to about 1 km). It is never used in the background."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "E174.1"
+            ]
+          }
+        ]
       }
     },
     "android": {
@@ -36,6 +66,11 @@
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT",
         "android.permission.ACCESS_COARSE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -58,7 +93,8 @@
         "expo-image-picker",
         {
           "photosPermission": "DrinkedInn needs access to your photos so you can share the moments you post.",
-          "cameraPermission": "DrinkedInn uses your camera so you can capture the moment you are sharing."
+          "cameraPermission": "DrinkedInn uses your camera so you can capture the moment you are sharing.",
+          "microphonePermission": false
         }
       ],
       [
@@ -69,17 +105,28 @@
       ],
       "expo-secure-store",
       "expo-web-browser",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "mode": "production",
+          "icon": "./assets/notification-icon.png",
+          "color": "#C8831F"
+        }
+      ],
       "expo-image",
       "expo-status-bar",
       "expo-font",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "DrinkedInn uses your approximate location to show places near you in Nearby, and, if you choose, to pin a place you add (rounded to about 1 km). It is never used in the background."
+          "locationWhenInUsePermission": "DrinkedInn uses your approximate location to show places near you in Nearby, and, if you choose, to pin a place you add (rounded to about 1 km). It is never used in the background.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
         }
       ]
-    ],
-    "jsEngine": "hermes"
+    ]
   }
 }
