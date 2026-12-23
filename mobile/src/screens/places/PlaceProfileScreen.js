@@ -184,16 +184,34 @@ export default function PlaceProfileScreen({ navigation, route }) {
     });
   }, [load, placeId, seed]);
 
+  // Ratings for this venue, fetched separately from the place payload so a
+  // rating someone just left shows without busting the place cache. Never
+  // throws: the rest of the place still renders without ratings.
+  const [ratings, setRatings] = useState({ list: [], count: 0, average: null });
+
+  const loadRatings = useCallback(async () => {
+    if (placeId == null) return;
+    try {
+      const res = await api.get(`/ratings/place/${placeId}`);
+      if (!alive.current) return;
+      setRatings({
+        list: Array.isArray(res.data?.ratings) ? res.data.ratings : [],
+        count: Number(res.data?.count) || 0,
+        average: res.data?.average == null ? null : Number(res.data.average),
+      });
+    } catch { /* keep what is on screen */ }
+  }, [placeId]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      await load();
+      await Promise.all([load(), loadRatings()]);
     } catch (e) {
       toast?.show(e?.safeMessage || 'Could not refresh.', 'error');
     } finally {
       if (alive.current) setRefreshing(false);
     }
-  }, [load, toast]);
+  }, [load, loadRatings, toast]);
 
   // ── UGC actions ───────────────────────────────────────────────────────────
   const dropStory = useCallback((story) => {
@@ -206,34 +224,32 @@ export default function PlaceProfileScreen({ navigation, route }) {
     setTopStories((list) => list.filter(gone));
     setRecentStories((list) => list.filter(gone));
     setFriends((list) => list.filter((f) => String(f?.id) !== String(authorId)));
+    // The visible list only: the count and average are the server's, and stay
+    // as it reported them until the next load.
+    setRatings((prev) => ({ ...prev, list: prev.list.filter(gone) }));
   }, []);
 
-  const { openStoryMenu, openPlaceMenu } = usePlaceUgcActions({
+  const { openStoryMenu, openRatingMenu, openPlaceMenu } = usePlaceUgcActions({
     onStoryRemoved: dropStory,
     onAuthorBlocked: dropAuthor,
   });
 
   // ── Actions ───────────────────────────────────────────────────────────────
-  // Ratings for this venue, fetched separately from the place payload so a
-  // rating someone just left shows without busting the place cache.
-  const [ratings, setRatings] = useState({ list: [], count: 0, average: null });
+  useEffect(() => { loadRatings(); }, [loadRatings]);
 
+  // Rating opens AddRating over this screen. Coming back has to show the rating
+  // just left, or "Rate" looks like it did nothing. Only after the screen was
+  // actually away, so the first focus does not fetch the list a second time.
+  const wasAway = useRef(false);
   useEffect(() => {
-    let alive = true;
-    if (!placeId) return undefined;
-    api
-      .get(`/ratings/place/${placeId}`)
-      .then((res) => {
-        if (!alive) return;
-        setRatings({
-          list: Array.isArray(res.data?.ratings) ? res.data.ratings : [],
-          count: Number(res.data?.count) || 0,
-          average: res.data?.average == null ? null : Number(res.data.average),
-        });
-      })
-      .catch(() => { /* the rest of the place still renders without ratings */ });
-    return () => { alive = false; };
-  }, [placeId]);
+    const offBlur = navigation.addListener('blur', () => { wasAway.current = true; });
+    const offFocus = navigation.addListener('focus', () => {
+      if (!wasAway.current) return;
+      wasAway.current = false;
+      loadRatings();
+    });
+    return () => { offBlur(); offFocus(); };
+  }, [navigation, loadRatings]);
 
   const openRating = useCallback(() => {
     navigation.navigate('AddRating', { placeId, placeName: place?.name });
@@ -538,16 +554,34 @@ export default function PlaceProfileScreen({ navigation, route }) {
 
             {/* Wired now. GET /ratings/place/:id returns every rating for this venue
                 plus the average, with blocked members filtered out. */}
+            {/* The place page is the one way in to rating somewhere (the + sheet
+                had no place to attach it to), so it stays reachable once a place
+                already has ratings, not only from the empty state below. */}
             <SectionHeader
               title="Ratings"
               caption={ratings.average != null ? `${ratings.average.toFixed(1)} · ${plural(ratings.count, 'rating')}` : undefined}
+              actionLabel={ratings.list.length ? 'Rate' : undefined}
+              onAction={ratings.list.length ? openRating : undefined}
             />
             {ratings.list.length ? (
               ratings.list.slice(0, 5).map((r) => (
                 <View key={r.id} style={[styles.ratingRow, { borderColor: t.border, backgroundColor: t.surface }]}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Icon name="star" size={13} color={t.accent} />
-                    <Text style={[type.label, { color: t.text }]}>{Number(r.rating).toFixed(1)}</Text>
+                    <Text style={[type.label, { color: t.text, flex: 1 }]}>{Number(r.rating).toFixed(1)}</Text>
+                    {/* A note is someone's own words, read by every visitor, so
+                        it can be reported. Hidden on your own rating once the
+                        server says who wrote each one (user_id). */}
+                    {!!r.note && !(r.user_id != null && String(r.user_id) === String(me?.id)) && (
+                      <Bounce
+                        onPress={() => openRatingMenu(r)}
+                        haptic="light"
+                        hitSlop={10}
+                        accessibilityLabel="Rating options"
+                      >
+                        <Icon name="ellipsis-horizontal" size={16} color={t.textMuted} />
+                      </Bounce>
+                    )}
                   </View>
                   {!!r.note && (
                     <Text style={[type.caption, { color: t.textSecondary, marginTop: 4, lineHeight: 18 }]} numberOfLines={3}>
@@ -566,13 +600,6 @@ export default function PlaceProfileScreen({ navigation, route }) {
               />
             )}
 
-            <SectionHeader title="Events here" />
-            <QuietCard
-              icon="calendar-outline"
-              title="Gatherings at this place"
-              body="Events you can join at this address will show up here."
-              pill="Coming soon"
-            />
           </>
         )}
       </ScrollView>

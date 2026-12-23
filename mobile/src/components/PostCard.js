@@ -50,7 +50,6 @@ function PostCard({ post, onOpen, onProfile, onReport }) {
   const [count, setCount] = useState(post.cheer_count || 0);
   const [repoured, setRepoured] = useState(!!post.user_repoured);
   const [repourCount, setRepourCount] = useState(post.repour_count || 0);
-  const [saved, setSaved] = useState(false);
 
   const lastTap = useRef(0);
   const heart = useRef(new Animated.Value(0)).current;
@@ -189,7 +188,9 @@ function PostCard({ post, onOpen, onProfile, onReport }) {
         <ActionButton icon="chatbubble-outline" activeIcon="chatbubble" label={post.comment_count || 0} caption="Comments" activeColor={t.text} onPress={() => onOpen?.(post)} />
         <ActionButton icon="repeat-outline" activeIcon="repeat" label={repourCount} caption="Reshares" active={repoured} activeColor={t.success} onPress={repour} />
         <View style={{ flex: 1 }} />
-        <ActionButton icon="bookmark-outline" activeIcon="bookmark" caption="Save" active={saved} activeColor={t.accent} onPress={() => setSaved((s) => !s)} />
+        {/* There was a Save bookmark here. It only flipped local state — nothing
+            was stored and there was nowhere to find saved moments — so it went
+            until saving is real. Share keeps the right-hand slot. */}
         <ActionButton icon="share-outline" activeIcon="share" caption="Share" activeColor={t.text} onPress={share} />
       </View>
     </View>

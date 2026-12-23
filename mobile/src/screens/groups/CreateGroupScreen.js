@@ -231,7 +231,7 @@ export default function CreateGroupScreen({ navigation }) {
             <View style={{ flex: 1 }}>
               <Text style={[type.label, { color: t.text }]}>Everyone can find this group</Text>
               <Text style={[type.caption, { color: t.textSecondary, marginTop: 3, lineHeight: 17 }]}>
-                Groups on DrinkedInn are open — anyone can browse and join. Private groups are coming soon.
+                Groups on DrinkedInn are open — anyone can browse and join.
               </Text>
             </View>
           </View>

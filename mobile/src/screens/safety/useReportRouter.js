@@ -8,7 +8,7 @@
 // child-safety concern, which has its own form and needs no target at all.
 //
 // The picker is showReportSheet, never Alert — Android silently drops
-// everything past the third button, and there are seven options here.
+// everything past the third button, and there are up to seven options here.
 
 import { useCallback } from 'react';
 import { showReportSheet } from '../../lib/reportSheet';
@@ -16,6 +16,7 @@ import { useToast } from '../../components/ui';
 import track from '../../lib/track';
 import { openSafetyMail } from '../../components/safety/safetyLinks';
 import { SAFETY_EMAIL_HINT } from '../../components/safety/reportCatalog';
+import useInnkeeperAvailable from '../../hooks/useInnkeeperAvailable';
 
 const WHAT = [
   { key: 'moment', label: 'A moment, story or photo' },
@@ -29,11 +30,15 @@ const WHAT = [
 
 export default function useReportRouter(navigation) {
   const toast = useToast();
+  // The Innkeeper row only appears when the Innkeeper can actually answer.
+  // Without it, the row led to a "Not switched on yet" screen with nothing on
+  // it to report. null (still asking) counts as no.
+  const innkeeperAvailable = useInnkeeperAvailable();
 
   const openReportPicker = useCallback(async () => {
     const choice = await showReportSheet({
       title: 'What would you like to report?',
-      reasons: WHAT,
+      reasons: innkeeperAvailable === true ? WHAT : WHAT.filter((w) => w.key !== 'ai'),
     });
     if (!choice) return null;
     track('safety_report_router', { choice });
@@ -47,7 +52,7 @@ export default function useReportRouter(navigation) {
           navigation.navigate('Tabs', { screen: 'Home' });
           break;
         case 'person':
-          hint('Find the person, open their profile, then tap the options button.');
+          hint('Find the person, open their profile, then tap ••• at the top.');
           navigation.navigate('Tabs', { screen: 'Explore' });
           break;
         case 'message':
@@ -59,6 +64,7 @@ export default function useReportRouter(navigation) {
           navigation.navigate('Groups');
           break;
         case 'ai':
+          if (innkeeperAvailable !== true) break;
           hint('Tap “Report” under the Innkeeper’s reply.');
           navigation.navigate('AskInnkeeper');
           break;
@@ -77,7 +83,7 @@ export default function useReportRouter(navigation) {
       toast?.show(SAFETY_EMAIL_HINT, 'error');
     }
     return choice;
-  }, [navigation, toast]);
+  }, [navigation, toast, innkeeperAvailable]);
 
   return { openReportPicker };
 }

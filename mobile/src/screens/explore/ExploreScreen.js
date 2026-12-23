@@ -37,6 +37,7 @@ import useExploreData from './useExploreData';
 import useExploreSearch from './useExploreSearch';
 import useExplorePostActions from './useExplorePostActions';
 import useExploreUserActions from './useExploreUserActions';
+import useInnkeeperAvailable from '../../hooks/useInnkeeperAvailable';
 import { resolveRouteName } from './exploreLib';
 import { tap } from '../../ui/haptics';
 import track from '../../lib/track';
@@ -86,9 +87,14 @@ export default function ExploreScreen({ navigation }) {
 
   const { results, searching, dropAuthor, dropPost } = useExploreSearch(q);
 
+  // The Innkeeper card only shows once the server says the feature can answer.
+  // null means "still asking", so this checks for true, not truthiness: a card
+  // that opens onto "Not switched on yet" is a dead end.
+  const innkeeperAvailable = useInnkeeperAvailable();
+
   // A delete only takes that one moment away. A block has to take the member
-  // with it — /users/discover does not filter blocked accounts server-side, so
-  // without removePerson they'd still be sitting in the people rail.
+  // with it. /users/discover filters blocks server-side, but this screen's
+  // already-loaded people rail would keep them until the next refetch.
   const handleRemoved = useCallback((post, action) => {
     removeAuthor(post);
     // dropAuthor removes EVERY post by that member and the member themselves.
@@ -234,7 +240,7 @@ export default function ExploreScreen({ navigation }) {
       });
     }
 
-    out.push({ key: 'innkeeper', kind: 'innkeeper' });
+    if (innkeeperAvailable === true) out.push({ key: 'innkeeper', kind: 'innkeeper' });
     out.push({ key: 'tonight', kind: 'tonight' });
     out.push({ key: 'challenges', kind: 'challenges' });
 
@@ -245,7 +251,7 @@ export default function ExploreScreen({ navigation }) {
     return out;
   }, [
     loading, isEmpty, error, cityLabel, cityPosts, weekendPosts,
-    trendingPlaces, nearbyPlaces, followingPosts, people,
+    trendingPlaces, nearbyPlaces, followingPosts, people, innkeeperAvailable,
   ]);
 
   const renderSection = useCallback(({ item }) => {

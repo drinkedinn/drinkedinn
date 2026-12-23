@@ -11,6 +11,7 @@ import { SettingsGroup, SettingsRow } from '../../components/SettingsRow';
 import { isBiometricAvailable, isLockEnabled } from '../../lib/appLock';
 import api from '../../api';
 import useInnkeeperAvailable from '../../hooks/useInnkeeperAvailable';
+import useAgeVerificationAvailable from '../../hooks/useAgeVerificationAvailable';
 
 function StatTile({ value, label, icon }) {
   const { t } = useTheme();
@@ -27,6 +28,9 @@ export default function AccountScreen({ navigation }) {
   const { t, mode, pref } = useTheme();
   const { user, logout, refresh } = useAuth();
   const innkeeperAvailable = useInnkeeperAvailable();
+  // Hidden until the server has a verification provider to hand the check to.
+  // Without one, the screen behind this row could only say "not available".
+  const ageCheckAvailable = useAgeVerificationAvailable();
   const [resendState, setResendState] = useState('idle');   // idle | sending | sent
 
   const resendVerification = useCallback(async () => {
@@ -170,7 +174,9 @@ export default function AccountScreen({ navigation }) {
             value={lockOn ? 'App lock on' : bioAvailable ? 'App lock off' : undefined}
             onPress={() => navigation.navigate('Security')}
           />
-          <SettingsRow icon="person-circle-outline" label="Age verification" onPress={() => navigation.navigate('AgeVerification')} />
+          {ageCheckAvailable === true ? (
+            <SettingsRow icon="person-circle-outline" label="Age verification" onPress={() => navigation.navigate('AgeVerification')} />
+          ) : null}
           <SettingsRow icon="shield-checkmark-outline" label="Privacy & data" onPress={() => navigation.navigate('Privacy')} last />
         </SettingsGroup>
 

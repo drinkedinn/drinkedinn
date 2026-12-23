@@ -16,6 +16,7 @@ import { PostSkeleton } from '../components/ui/Skeleton';
 import PostCard from '../components/PostCard';
 import ProfilePillars from './profile';
 import { navigateByName } from '../lib/nav';
+import useExploreUserActions from './explore/useExploreUserActions';
 
 
 function Stat({ value, label }) {
@@ -44,6 +45,16 @@ export default function ProfileScreen({ navigation, route }) {
   const [tab, setTab] = useState('pours');
   const [bar, setBar] = useState(null);
   const [badges, setBadges] = useState(null);
+
+  // Report and block for the member themselves. Their name, headline, bio and
+  // photo are their own words, and someone with no posts has nothing else here
+  // to report, so the profile carries its own ••• (App Store 1.2, Play UGC).
+  // Once they're blocked there is nothing left to show, so leave the screen.
+  const leaveProfile = useCallback(() => {
+    if (navigation.canGoBack?.()) navigation.goBack();
+    else navigateByName(navigation, 'Home');
+  }, [navigation]);
+  const { openMenu: openMemberMenu } = useExploreUserActions({ onBlocked: leaveProfile, surface: 'profile' });
 
   const load = useCallback(async () => {
     try {
@@ -146,6 +157,16 @@ export default function ProfileScreen({ navigation, route }) {
         {isMe && (
           <Bounce onPress={() => navigateByName(navigation, 'Profile')} haptic="light" style={[styles.circleBtn, { backgroundColor: t.surface, borderColor: t.border }]} accessibilityLabel="Settings">
             <Icon name="settings-outline" size={18} color={t.text} />
+          </Bounce>
+        )}
+        {!isMe && (
+          <Bounce
+            onPress={() => openMemberMenu({ id: targetId, name: profile?.name })}
+            haptic="light"
+            style={[styles.circleBtn, { backgroundColor: t.surface, borderColor: t.border }]}
+            accessibilityLabel={`Options for ${profile?.name || 'this member'}`}
+          >
+            <Icon name="ellipsis-horizontal" size={18} color={t.text} />
           </Bounce>
         )}
       </View>

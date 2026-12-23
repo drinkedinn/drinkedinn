@@ -28,8 +28,11 @@ export default function useGroupPostActions({ onRemoved } = {}) {
   const submitReport = useCallback(
     async (post, reason) => {
       try {
+        // 'group_post', not 'post': a group post lives in its own table, and a
+        // 'post' report with this id pointed moderators at an unrelated feed
+        // post that happened to share the number.
         await api.post('/reports', {
-          target_type: 'post',
+          target_type: 'group_post',
           target_id: post.id,
           reason,
         });

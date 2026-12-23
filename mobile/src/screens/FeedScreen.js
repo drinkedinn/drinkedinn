@@ -15,7 +15,6 @@ import { Screen, Icon, Avatar, Bounce, EmptyState, FadeIn, useToast } from '../c
 import { PostSkeleton } from '../components/ui/Skeleton';
 import PostCard from '../components/PostCard';
 import usePostActions from '../hooks/usePostActions';
-import StoryRow from '../components/home/StoryRow';
 import StoriesRail from '../components/stories/StoriesRail';
 import MessagesHeaderButton from '../components/messages/MessagesHeaderButton';
 import PourOfTheDay from '../components/feedmodes/PourOfTheDay';
@@ -41,7 +40,6 @@ export default function FeedScreen({ navigation }) {
   const [posts, setPosts] = useState([]);
   const [rankedIds, setRankedIds] = useState(null);
   const [potdId, setPotdId] = useState(null);
-  const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE);
@@ -60,10 +58,9 @@ export default function FeedScreen({ navigation }) {
     // happened to contain — someone following nobody still saw a populated
     // tab, and someone following 50 people saw only those among the recent 80.
     const following = tabRef.current === 'following';
-    const [postsRes, feedRes, peopleRes] = await Promise.allSettled([
+    const [postsRes, feedRes] = await Promise.allSettled([
       api.get(following ? '/posts?scope=following' : '/posts'),
       api.get(following ? '/feed?page=0&mode=following' : '/feed?page=0'),
-      api.get('/users/discover'),
     ]);
 
     if (postsRes.status === 'fulfilled' && Array.isArray(postsRes.value.data)) {
@@ -75,9 +72,6 @@ export default function FeedScreen({ navigation }) {
     if (feedRes.status === 'fulfilled') {
       setRankedIds(feedRes.value.data?.post_ids || null);
       setPotdId(feedRes.value.data?.potd_post_id || null);
-    }
-    if (peopleRes.status === 'fulfilled' && Array.isArray(peopleRes.value.data)) {
-      setPeople(peopleRes.value.data.filter((p) => p.id !== user?.id).slice(0, 14));
     }
   }, [user?.id]);
 
@@ -183,7 +177,6 @@ export default function FeedScreen({ navigation }) {
 
       {loading ? (
         <View style={{ paddingTop: 12 }}>
-          <StoryRow loading />
           {[0, 1, 2].map((i) => <PostSkeleton key={i} />)}
         </View>
       ) : (
@@ -205,12 +198,6 @@ export default function FeedScreen({ navigation }) {
               />
               {/* Renders nothing until there are memories worth showing. */}
               <MemoriesRail />
-              <StoryRow
-                me={user}
-                people={people}
-                onCompose={() => navigation.navigate('Compose')}
-                onOpenProfile={openProfile}
-              />
               <View style={{ marginBottom: 16 }}>
                 <Segmented options={TABS} value={tab} onChange={(k) => { setTab(k); tabRef.current = k; setVisibleCount(PAGE); setLoading(true); fetchAll().finally(() => setLoading(false)); }} />
               </View>

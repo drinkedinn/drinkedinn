@@ -41,8 +41,8 @@ import CreateSheetRow from './CreateSheetRow';
 const DEFAULT_TITLE = 'Share a moment';
 const TRAVEL = 420;
 
-// iOS refuses to present a second modal while one is still on screen, and three
-// of the four destinations are `presentation: 'modal'` screens. So the push
+// iOS refuses to present a second modal while one is still on screen, and all
+// of the destinations are `presentation: 'modal'` screens. So the push
 // waits for this sheet's Modal to actually be gone.
 const NAV_DELAY_MS = Platform.OS === 'ios' ? 180 : 0;
 

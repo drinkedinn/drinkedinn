@@ -9,12 +9,9 @@
 //   3. What they're pouring (optional, defaults to a house glass).
 //   4. Share → POST /upload to get a URL, then POST /stories.
 //
-// Server contract note: server/routes/stories.js currently persists only
-// `drink` on the row. We still send `image_url` and `caption` so the moment a
-// server column lands the client is ready — Express drops unknown fields
-// harmlessly. The Share button remains gated on having a photo picked so the
-// composer's promise ("show us the moment") isn't broken even if the image
-// isn't yet stored server-side. See the integrator note in structured output.
+// Server contract: POST /stories stores `image_url` and `caption` (screened,
+// up to 140 characters) alongside `drink`, and GET /stories returns them for
+// StoryViewerScreen. The Share button stays gated on having a photo.
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -23,6 +20,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureLibraryAccess } from '../../lib/photoAccess';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import api from '../../api';
@@ -64,7 +62,7 @@ export default function CreateStoryScreen({ navigation }) {
     try {
       const perm = fromCamera
         ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+        : await ensureLibraryAccess();
       if (!perm.granted) {
         toast?.show(
           fromCamera ? 'Camera access is needed.' : 'Photo access is needed.',
@@ -73,7 +71,7 @@ export default function CreateStoryScreen({ navigation }) {
         return;
       }
       const opts = {
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         quality: 0.85,
         allowsEditing: true,
         aspect: [9, 16],

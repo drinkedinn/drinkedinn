@@ -1,14 +1,17 @@
 // src/components/composer/createActions.js
-// The four things a member can start from the Create sheet.
+// The three things a member can start from the Create sheet.
 //
 // Kept apart from the sheet itself so the list is data, not layout: the sheet
 // renders whatever it is handed, and a caller can pass a trimmed or reordered
-// list (a place page offering only "Add a rating", say) without touching the
-// sheet's internals.
+// list without touching the sheet's internals.
 //
 // Order is deliberate and follows the brand triad — the fleeting moment first,
-// then the keepsake post, then the place, and the rating last, because a rating
-// is a detail about a night rather than the night itself.
+// then the keepsake post, then the place.
+//
+// "Add a rating" used to sit here too. A rating needs a place, and from this
+// sheet there was none: the form let you pick stars and write a note, then
+// Save always stopped at "No place to rate". Rating lives on the place page,
+// which opens AddRating with the place already chosen.
 
 export const CREATE_ACTIONS = [
   {
@@ -31,13 +34,6 @@ export const CREATE_ACTIONS = [
     subtitle: 'So you find your way back',
     icon: 'location-outline',
     route: 'AddPlace',
-  },
-  {
-    key: 'rating',
-    label: 'Add a rating',
-    subtitle: 'How was it?',
-    icon: 'star-outline',
-    route: 'AddRating',
   },
 ];
 
@@ -62,7 +58,7 @@ export function normalizeActions(actions) {
 
 /** Convenience for callers that want a subset by key, in the canonical order. */
 // A filter that matches nothing must yield nothing. Returning the full menu
-// instead meant a composer asking for one specific action got all four.
+// instead meant a composer asking for one specific action got all of them.
 export function pickActions(keys) {
   if (!Array.isArray(keys) || !keys.length) return CREATE_ACTIONS;
   const wanted = new Set(keys);

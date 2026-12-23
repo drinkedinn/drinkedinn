@@ -196,7 +196,7 @@ export default function StoriesPillar({
         )}
         <PillarEmpty
           icon="sparkles-outline"
-          title={isMe ? 'Nothing live right now' : 'No moments yet'}
+          title="Nothing live right now"
           body={
             isMe
               ? 'Share a moment and it stays up for 24 hours. The people you know see it first.'

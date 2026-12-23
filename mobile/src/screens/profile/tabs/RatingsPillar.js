@@ -97,7 +97,7 @@ function RatingRow({ item, onOpen, onOptions }) {
 }
 
 export default function RatingsPillar({
-  userId, token, isMe, navigation, onError, onOptions,
+  userId, token, isMe, navigation, onError, onOptions, ugc, memberName, blockedIds,
 }) {
   const { t } = useTheme();
   const [showAll, setShowAll] = useState(false);
@@ -113,15 +113,19 @@ export default function RatingsPillar({
     { token, key: `ratings:${userId}`, onError },
   );
 
+  // Every rating here is the profile owner's, so blocking them from a row
+  // empties the tab at once rather than waiting for the next fetch.
+  const ownerBlocked = !!blockedIds?.has?.(String(userId));
+
   // Best first; ties to the more recent.
   const sorted = useMemo(() => {
-    const list = Array.isArray(ratings.data) ? ratings.data : [];
+    const list = !ownerBlocked && Array.isArray(ratings.data) ? ratings.data : [];
     return [...list].sort((a, b) => {
       const diff = (Number(b?.rating) || 0) - (Number(a?.rating) || 0);
       if (diff !== 0) return diff;
       return (parseDate(b?.created_at)?.getTime() || 0) - (parseDate(a?.created_at)?.getTime() || 0);
     });
-  }, [ratings.data]);
+  }, [ratings.data, ownerBlocked]);
 
   const visible = showAll ? sorted : sorted.slice(0, CAP);
 
@@ -147,6 +151,21 @@ export default function RatingsPillar({
   const openPlace = (item) =>
     item?.place_id && navigateByName(navigation, 'PlaceProfile', { id: item.place_id });
 
+  // A note on someone else's rating is their own words, so it gets the same
+  // report and block menu as every other tile on a profile. Your own ratings,
+  // and scores with no note, have nothing to report.
+  const optionsFor = (item) => {
+    if (onOptions) return () => onOptions(item);
+    if (isMe || !item?.note || !ugc?.openMenu) return undefined;
+    return () => ugc.openMenu({
+      targetType: 'rating',
+      targetId: item.id,
+      authorId: userId,
+      authorName: memberName,
+      noun: 'rating',
+    });
+  };
+
   return (
     <View>
       {!!ratings.error && (
@@ -165,7 +184,7 @@ export default function RatingsPillar({
           key={item.id}
           item={item}
           onOpen={() => openPlace(item)}
-          onOptions={onOptions ? () => onOptions(item) : undefined}
+          onOptions={optionsFor(item)}
         />
       ))}
 

@@ -5,6 +5,15 @@ import React, { useRef } from 'react';
 import { Pressable as RNPressable, Animated } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
+// The style goes on the Pressable itself, not on a view inside it. It used to
+// sit on an inner Animated.View wrapped by an unstyled Pressable, so anything
+// that shapes layout - flex: 1, flexGrow, absolute position, alignSelf - acted
+// inside a box that hugged its content instead of on the parent's row. Post
+// headers collapsed the author's name to zero width, "remove photo" buttons
+// were laid out below the image they belonged on, and flex: 1 buttons never
+// shared their row.
+const AnimatedPressable = Animated.createAnimatedComponent(RNPressable);
+
 export default function Bounce({
   children, onPress, onLongPress, style, scaleTo = 0.96,
   haptic = 'light', disabled, hitSlop, accessibilityLabel, accessibilityRole = 'button',
@@ -27,7 +36,7 @@ export default function Bounce({
   };
 
   return (
-    <RNPressable
+    <AnimatedPressable
       onPressIn={() => { if (!disabled) { spring(scaleTo); fire(); } }}
       onPressOut={() => spring(1)}
       onPress={disabled ? undefined : onPress}
@@ -36,10 +45,9 @@ export default function Bounce({
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: !!disabled }}
+      style={[style, { transform: [{ scale }] }, disabled && { opacity: 0.5 }]}
     >
-      <Animated.View style={[style, { transform: [{ scale }] }, disabled && { opacity: 0.5 }]}>
-        {children}
-      </Animated.View>
-    </RNPressable>
+      {children}
+    </AnimatedPressable>
   );
 }

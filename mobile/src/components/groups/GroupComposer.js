@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { ensureLibraryAccess } from '../../lib/photoAccess';
 import api from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../theme/ThemeContext';
@@ -34,13 +35,13 @@ export default function GroupComposer({ groupId, groupDrink = '✨', onPosted })
     try {
       const perm = fromCamera
         ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+        : await ensureLibraryAccess();
       if (!perm.granted) {
         toast?.show(fromCamera ? 'Camera access is needed.' : 'Photo access is needed.', 'error');
         return;
       }
       const opts = {
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         quality: 0.8,
         allowsEditing: true,
         aspect: [4, 3],

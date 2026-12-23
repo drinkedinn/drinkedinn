@@ -97,15 +97,19 @@ export default function OnboardingV2Screen() {
 
   /* ── draft: restore, then mirror every change ───────────────────────────── */
 
+  // Keyed on countryCode, which is state declared above. It used to read
+  // `country`, which is only declared further down: the dependency was always
+  // undefined during render, so the effect ran once at mount and the age step
+  // said 18+ whatever country was picked.
   useEffect(() => {
-    const cc = country?.code;
+    const cc = countryByCode(countryCode)?.code;
     if (!cc) { setMinAge(MIN_AGE); return; }
     let alive = true;
     api.get(`/auth/rules?country=${encodeURIComponent(cc)}`)
       .then((r) => { if (alive && r?.data?.minAge) setMinAge(r.data.minAge); })
       .catch(() => { /* keep the floor; the server re-checks at register anyway */ });
     return () => { alive = false; };
-  }, [country?.code]);
+  }, [countryCode]);
 
   useEffect(() => {
     let alive = true;

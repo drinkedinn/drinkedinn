@@ -16,6 +16,7 @@ import { PostSkeleton } from '../components/ui/Skeleton';
 import PostCard from '../components/PostCard';
 import { navigateByName } from '../lib/nav';
 import useCommentActions from './useCommentActions';
+import usePostActions from '../hooks/usePostActions';
 import { parseServerDate } from '../lib/time';
 
 function timeAgo(ts) {
@@ -92,6 +93,15 @@ export default function PostDetailScreen({ navigation, route }) {
   const { openCommentMenu } = useCommentActions({
     onAuthorBlocked: (authorId) =>
       setComments((list) => list.filter((c) => String(c.user_id) !== String(authorId))),
+  });
+  // The post's own ••• — report or block from here, or delete if it's yours.
+  // The feed's menu, so every surface files the same report. Once the moment is
+  // deleted or its author blocked there is nothing left to show, so leave.
+  const { openMenu: openPostMenu } = usePostActions({
+    onRemoved: () => {
+      if (navigation.canGoBack?.()) navigation.goBack();
+      else navigateByName(navigation, 'Home');
+    },
   });
 
   const incoming = route.params?.post || {};
@@ -182,6 +192,7 @@ export default function PostDetailScreen({ navigation, route }) {
                   <PostCard
                     post={post}
                     onOpen={() => {}}
+                    onReport={openPostMenu}
                     onProfile={(uid) =>
                       uid === user?.id ? navigateByName(navigation, 'Profile') : navigation.navigate('User', { userId: uid })
                     }

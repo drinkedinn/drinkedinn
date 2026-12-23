@@ -12,7 +12,7 @@ import { ORIGIN } from '../../api';
 /** target_type values the server accepts. Anything else is a 400. */
 export const TARGET_TYPES = [
   'post', 'user', 'comment', 'story', 'message',
-  'group', 'group_post', 'event', 'place', 'ai_output',
+  'group', 'group_post', 'event', 'place', 'rating', 'ai_output',
 ];
 
 // Reasons for member content and member profiles already live beside the
