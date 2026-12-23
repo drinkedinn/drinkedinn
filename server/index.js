@@ -28,13 +28,16 @@ const PORT = process.env.PORT || 4000;
 
 // Local uploads. In production these live in R2 (see lib/storage.js); this
 // path only exists so development works without cloud credentials.
-const uploadsDir = path.join(__dirname, 'uploads');
-try {
-  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
-} catch (e) {
-  console.warn('could not create uploads dir:', e.message);
+// lib/storage.js decides where files are written, so it also says what to
+// serve; the two used to disagree and every local photo 404'd.
+for (const dir of require('./lib/storage').localStaticDirs()) {
+  try {
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  } catch (e) {
+    console.warn('could not create uploads dir:', e.message);
+  }
+  app.use('/uploads', express.static(dir));
 }
-app.use('/uploads', express.static(uploadsDir));
 app.use('/promo', express.static(path.join(__dirname, '../promo')));
 
 if (process.env.NODE_ENV === 'production') {

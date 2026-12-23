@@ -46,8 +46,27 @@ function s3() {
 
 // Resolved lazily: __dirname does not exist in the Workers bundle, and this
 // path is only ever used by the local-disk development fallback.
+//
+// Anchored to this file, not to process.cwd(). It used to be
+// cwd/server/uploads, which is right only when the server is started from the
+// repo root; `npm run server` starts it from server/, so uploads went to
+// server/server/uploads where nothing served them.
 function localUploadDir() {
-  return process.env.UPLOAD_DIR || path.join(process.cwd(), 'server', 'uploads');
+  if (process.env.UPLOAD_DIR) return process.env.UPLOAD_DIR;
+  return typeof __dirname !== 'undefined'
+    ? path.join(__dirname, '..', 'uploads')
+    : path.join(process.cwd(), 'server', 'uploads');
+}
+
+// The directories that must be mounted at /uploads for local files to load.
+// A key is stored at <root>/<key>, and keys carry their own "uploads/"
+// (routes/upload.js), so /uploads/u/1/x.jpg lives at <root>/uploads/u/1/x.jpg.
+// Serving <root> itself at /uploads - as index.js did - looked for
+// <root>/u/1/x.jpg, and every locally uploaded photo was a 404. <root> stays
+// mounted second for keys stored without the prefix.
+function localStaticDirs() {
+  const root = localUploadDir();
+  return [path.join(root, 'uploads'), root];
 }
 
 function newKey(prefix, ext) {
@@ -199,6 +218,6 @@ function keyFromUrl(url) {
 // Durable when either transport is available. Checked at call time because the
 // Workers binding only exists once a request has populated __CF_ENV__.
 module.exports = {
-  put, remove, removePrefix, keyFromUrl, useR2, localUploadDir,
+  put, remove, removePrefix, keyFromUrl, useR2, localUploadDir, localStaticDirs,
   get isDurable() { return useR2 || !!r2Binding(); },
 };
