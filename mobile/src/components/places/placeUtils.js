@@ -4,20 +4,14 @@
 // country codes) is handled in exactly one place.
 
 import { Platform, Linking } from 'react-native';
+import { parseServerDate } from '../../lib/time';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // SQLite hands back "YYYY-MM-DD HH:MM:SS" in UTC with no zone marker. Treating
 // that as local time shifts every timestamp by the device offset, so normalise
-// before parsing — the rest of the app does the same.
-export function parseDate(ts) {
-  if (!ts) return null;
-  if (ts instanceof Date) return isNaN(ts.getTime()) ? null : ts;
-  const raw = String(ts).trim();
-  if (!raw) return null;
-  const d = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
-  return isNaN(d.getTime()) ? null : d;
-}
+// before parsing (lib/time does it for the whole app).
+export const parseDate = parseServerDate;
 
 /** Compact age, matching PostCard: now / 5m / 3h / 2d / 4w. */
 export function timeAgo(ts) {

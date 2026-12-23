@@ -20,6 +20,7 @@ import {
 } from '../../components/ui';
 import { Shimmer } from '../../components/ui/Skeleton';
 import track from '../../lib/track';
+import { parseServerDate } from '../../lib/time';
 
 /** "Blocked 3d ago" — tolerant of epoch milliseconds, epoch seconds and ISO. */
 function formatBlockedAt(value) {
@@ -29,8 +30,7 @@ function formatBlockedAt(value) {
     const n = Number(value);
     ms = n > 1e11 ? n : n * 1000; // seconds vs milliseconds
   } else {
-    const raw = String(value);
-    ms = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`).getTime();
+    ms = parseServerDate(value)?.getTime() ?? NaN;
   }
   if (!Number.isFinite(ms)) return 'Blocked';
   const s = Math.floor((Date.now() - ms) / 1000);

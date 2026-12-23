@@ -13,6 +13,8 @@
 // contains a pipe and may contain spaces, so it MUST be percent-encoded before
 // it goes into a URL path. Express decodes it back on the other side.
 
+import { parseServerDate } from '../../lib/time';
+
 export const MEMORY_ICON = 'time-outline';
 
 // Warm "bar light through glass" pairs used when a memory has no cover photo.
@@ -46,12 +48,7 @@ export function gradientFor(seed) {
 }
 
 /** SQLite hands back "YYYY-MM-DD HH:MM:SS" (UTC); ISO also passes through. */
-export function parseDate(ts) {
-  if (!ts) return null;
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+export const parseDate = parseServerDate;
 
 /** "12 May 2024" — empty string when the timestamp is missing or unparseable. */
 export function longDate(ts) {

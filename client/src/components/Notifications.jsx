@@ -2,14 +2,7 @@ import Avatar from "./Avatar";
 import { useState, useEffect, useRef } from 'react';
 import api from '../api';
 import { useTheme } from '../context/ThemeContext';
-
-const fmtTime = iso => {
-  const diff = (Date.now() - new Date(iso)) / 1000;
-  if (diff < 60) return 'now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
-  return `${Math.floor(diff / 86400)}d`;
-};
+import { timeAgoShort } from '../lib/time';
 
 const typeInfo = { cheer: { icon: '❤️', verb: 'cheered your post' }, comment: { icon: '💬', verb: 'commented on your post' }, connect: { icon: '🤝', verb: 'connected with you' } };
 
@@ -102,7 +95,7 @@ export function NotificationBell() {
                         "{n.post_preview.slice(0, 60)}…"
                       </div>
                     )}
-                    <div style={{ fontSize: 11, color: t.textFaint, marginTop: 3 }}>{fmtTime(n.created_at)}</div>
+                    <div style={{ fontSize: 11, color: t.textFaint, marginTop: 3 }}>{timeAgoShort(n.created_at)}</div>
                   </div>
                 </div>
               );

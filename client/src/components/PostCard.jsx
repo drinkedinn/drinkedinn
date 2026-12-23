@@ -5,15 +5,9 @@ import { useTheme } from '../context/ThemeContext';
 import PostDetailModal from './PostDetailModal';
 import PollWidget from './PollWidget';
 import Avatar from './Avatar';
+import { timeAgo } from '../lib/time';
 
 const fmtNum = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : n;
-const fmtTime = iso => {
-  const diff = (Date.now() - new Date(iso)) / 1000;
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
-};
 
 export default function PostCard({ post: initial, onUserClick, onDelete, style: extraStyle = {} }) {
   const { user } = useAuth();
@@ -147,7 +141,7 @@ export default function PostCard({ post: initial, onUserClick, onDelete, style: 
           </div>
           <div style={{ color: t.textMuted, fontSize: 12, marginTop: 1 }}>{post.title}</div>
           <div style={{ color: t.textFaint, fontSize: 11, marginTop: 2, display: 'flex', gap: 8 }}>
-            <span>{fmtTime(post.created_at)}</span>
+            <span>{timeAgo(post.created_at)}</span>
             {post.location && <><span>•</span><span>📍 {post.location}</span></>}
           </div>
         </div>

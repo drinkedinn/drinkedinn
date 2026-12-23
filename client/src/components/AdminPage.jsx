@@ -2,6 +2,7 @@ import Avatar from "./Avatar";
 import { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import api from '../api';
+import { toLocalDate, toLocalDateTime, toLocalTime } from '../lib/time';
 
 const TABS = [
   { id: 'overview',   icon: '📊', label: 'Overview' },
@@ -330,7 +331,7 @@ export default function AdminPage() {
                       <td style={{ padding: '10px 12px', color: t.textMuted }}>{u.email}</td>
                       <td style={{ padding: '10px 12px', color: t.text, fontWeight: 600 }}>{u.post_count}</td>
                       <td style={{ padding: '10px 12px', color: t.text }}>{u.connection_count}</td>
-                      <td style={{ padding: '10px 12px', color: t.textMuted }}>{new Date(u.created_at).toLocaleDateString()}</td>
+                      <td style={{ padding: '10px 12px', color: t.textMuted }}>{toLocalDate(u.created_at)}</td>
                       <td style={{ padding: '10px 12px' }}>
                         <span style={{ background: u.onboarded ? '#22c55e22' : t.cardAlt, color: u.onboarded ? '#22c55e' : t.textMuted, borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 600 }}>
                           {u.onboarded ? 'Active' : 'Pending'}
@@ -371,7 +372,7 @@ export default function AdminPage() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontWeight: 700, color: t.text, fontSize: 14 }}>{p.name}</span>
-                    <span style={{ color: t.textMuted, fontSize: 12 }}>{new Date(p.created_at).toLocaleString()}</span>
+                    <span style={{ color: t.textMuted, fontSize: 12 }}>{toLocalDateTime(p.created_at)}</span>
                     <span style={{ color: t.textMuted, fontSize: 12 }}>{p.drink} · ❤️{p.cheer_count} · 💬{p.comment_count}</span>
                   </div>
                   <p style={{ margin: 0, color: t.textSub, fontSize: 13, lineHeight: 1.5, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
@@ -409,7 +410,7 @@ export default function AdminPage() {
                 </span>
                 {a.type === 'post' && <span style={{ color: t.textSub, fontSize: 13 }}>{a.detail?.slice(0, 70)}…</span>}
               </div>
-              <span style={{ color: t.textFaint, fontSize: 11, flexShrink: 0 }}>{new Date(a.ts).toLocaleTimeString()}</span>
+              <span style={{ color: t.textFaint, fontSize: 11, flexShrink: 0 }}>{toLocalTime(a.ts)}</span>
               <span style={{ fontSize: 18 }}>{a.type === 'signup' ? '🆕' : '📝'}</span>
             </div>
           ))}

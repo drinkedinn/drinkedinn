@@ -10,6 +10,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import api from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import { toLocalDate } from '../lib/time';
 
 // Same buckets as mobile/src/components/places/placeUtils.js. A venue still
 // gets an icon, but never a glass or a bottle.
@@ -31,11 +32,7 @@ const iconFor = (category) => {
   return '📍';
 };
 
-const fmtDate = (iso) => {
-  if (!iso) return '';
-  const d = new Date(String(iso).replace(' ', 'T') + (String(iso).includes('Z') ? '' : 'Z'));
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-};
+const fmtDate = (iso) => toLocalDate(iso, undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 const where = (p) => [p.category, [p.city, p.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 const errMsg = (e, fallback) => e?.response?.data?.error || fallback;
 

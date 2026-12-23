@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../api';
 import Avatar from '../components/Avatar';
+import { toLocalDate, toLocalDateTime, toLocalTime } from '../lib/time';
 
 // ─── Icons (inline SVG to avoid deps) ────────────────────────────────────────
 const Icon = ({ d, size = 18, color = 'currentColor' }) => (
@@ -439,7 +440,7 @@ export default function AdminApp() {
                           </td>
                           <td style={{ padding: '12px 16px', color: C.textMuted, fontSize: 12 }}>{u.email}</td>
                           <td style={{ padding: '12px 16px', color: C.text, fontWeight: 700 }}>{u.post_count}</td>
-                          <td style={{ padding: '12px 16px', color: C.textFaint, fontSize: 12 }}>{new Date(u.created_at).toLocaleDateString()}</td>
+                          <td style={{ padding: '12px 16px', color: C.textFaint, fontSize: 12 }}>{toLocalDate(u.created_at)}</td>
                           <td style={{ padding: '12px 16px' }}>
                             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                               <Badge
@@ -496,7 +497,7 @@ export default function AdminApp() {
                       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                         <span style={{ fontWeight: 700, color: C.text, fontSize: 14 }}>{p.name}</span>
                         {p.drink && <Badge label={p.drink} color={C.amber} bg={C.amber + '22'} />}
-                        <span style={{ color: C.textFaint, fontSize: 12 }}>{new Date(p.created_at).toLocaleString()}</span>
+                        <span style={{ color: C.textFaint, fontSize: 12 }}>{toLocalDateTime(p.created_at)}</span>
                         <span style={{ color: C.textMuted, fontSize: 12 }}>❤️ {p.cheer_count} &nbsp;💬 {p.comment_count}</span>
                       </div>
                       <p style={{ margin: 0, color: C.textMuted, fontSize: 13, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
@@ -561,7 +562,7 @@ export default function AdminApp() {
                           </p>
                         )}
                         <div style={{ fontSize: 11, color: C.textFaint }}>
-                          Post #{r.post_id} · {r.created_at ? new Date(r.created_at).toLocaleString() : ''}
+                          Post #{r.post_id} · {toLocalDateTime(r.created_at)}
                         </div>
                       </div>
                       {r.status === 'pending' && (
@@ -623,7 +624,7 @@ export default function AdminApp() {
                               </div>
                             )}
                             <div style={{ color: C.textFaint, marginTop: 4 }}>
-                              Applied {b.created_at ? new Date(b.created_at).toLocaleDateString() : ''}
+                              Applied {toLocalDate(b.created_at)}
                             </div>
                           </div>
                         </div>
@@ -717,7 +718,7 @@ export default function AdminApp() {
                     bg={a.type === 'signup' ? C.green + '22' : C.accent + '22'}
                   />
                   <span style={{ color: C.textFaint, fontSize: 11, flexShrink: 0 }}>
-                    {new Date(a.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {toLocalTime(a.ts, [], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </Card>
               ))}

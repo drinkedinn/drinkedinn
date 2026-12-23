@@ -14,16 +14,15 @@ import { mediaUrl } from '../../api';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, type } from '../../theme/tokens';
 import { Icon, Avatar, Bounce } from '../ui';
+import { parseServerDate } from '../../lib/time';
 
 export const STORY_CARD_WIDTH = 248;
 
-// Same normalisation PostCard uses: SQLite hands back "YYYY-MM-DD HH:MM:SS"
-// with no zone, which Android would otherwise read as local time.
+// SQLite hands back "YYYY-MM-DD HH:MM:SS" with no zone, which Android would
+// otherwise read as local time; parseServerDate pins it to UTC.
 function shortWhen(ts) {
-  if (!ts) return '';
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
-  if (Number.isNaN(d.getTime())) return '';
+  const d = parseServerDate(ts);
+  if (!d) return '';
   const s = Math.floor((Date.now() - d.getTime()) / 1000);
   // A negative age is clock skew, not the future — read it as "just now".
   if (s < 60) return 'now';

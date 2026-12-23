@@ -14,17 +14,13 @@ import { mediaUrl } from '../../api';
 import { useTheme } from '../../theme/ThemeContext';
 import { radius, type } from '../../theme/tokens';
 import { Icon, Bounce, Shimmer, EmptyState } from '../../components/ui';
+import { parseServerDate } from '../../lib/time';
 
 /* ── time / text helpers ─────────────────────────────────────────────────── */
 
 // SQLite hands back "YYYY-MM-DD HH:MM:SS" in UTC. Safari/Hermes will not parse
 // that without the T and the Z, and a bad parse renders "NaN" in the UI.
-export function parseDate(ts) {
-  if (!ts) return null;
-  const raw = String(ts);
-  const d = new Date(raw.includes('T') ? raw : `${raw.replace(' ', 'T')}Z`);
-  return isNaN(d.getTime()) ? null : d;
-}
+export const parseDate = parseServerDate;
 
 export function timeAgo(ts) {
   const d = parseDate(ts);
